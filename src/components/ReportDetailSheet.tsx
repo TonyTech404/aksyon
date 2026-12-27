@@ -4,6 +4,7 @@ import {
   Camera,
   CheckCircle2,
   ExternalLink,
+  Map as MapIcon,
   MapPin,
   Navigation,
   Share2,
@@ -21,6 +22,7 @@ interface ReportDetailSheetProps {
   report: CivicReport;
   lang: Lang;
   onBack: () => void;
+  onShowMap?: () => void;
   onUpvote: (report: CivicReport) => void;
   onVotePoll: (report: CivicReport, vote: PollVote) => void;
 }
@@ -29,6 +31,7 @@ export const ReportDetailSheet: React.FC<ReportDetailSheetProps> = ({
   report,
   lang,
   onBack,
+  onShowMap,
   onUpvote,
   onVotePoll,
 }) => {
@@ -66,9 +69,21 @@ export const ReportDetailSheet: React.FC<ReportDetailSheetProps> = ({
           </span>
           <span>{t(lang, 'back')}</span>
         </button>
-        <span className="font-mono text-[12.5px] font-semibold text-[#5F5C55] bg-[#F0EEE8] px-2.5 py-1 rounded-full">
-          {report.ref_code}
-        </span>
+        <div className="flex items-center gap-2">
+          {onShowMap && (
+            <button
+              type="button"
+              onClick={onShowMap}
+              className="md:hidden press inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#15171A] text-white text-[12px] font-semibold cursor-pointer"
+            >
+              <MapIcon className="w-3.5 h-3.5" />
+              <span>{t(lang, 'viewMap')}</span>
+            </button>
+          )}
+          <span className="font-mono text-[12.5px] font-semibold text-[#5F5C55] bg-[#F0EEE8] px-2.5 py-1 rounded-full">
+            {report.ref_code}
+          </span>
+        </div>
       </div>
 
       <div className="flex-1 overflow-y-auto sheet-scroll py-4 space-y-4 pr-1">

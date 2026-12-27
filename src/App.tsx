@@ -303,14 +303,16 @@ export default function App() {
             savedCount={getSavedReportRefs().length}
           />
 
-          <button
-            type="button"
-            onClick={() => setMobileShowMap((v) => !v)}
-            className="md:hidden fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-30 press flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#15171A] text-white text-[13.5px] font-semibold shadow-xl cursor-pointer"
-          >
-            {mobileShowMap ? <List className="w-4 h-4" /> : <MapIcon className="w-4 h-4" />}
-            <span>{mobileShowMap ? t(lang, 'viewList') : t(lang, 'viewMap')}</span>
-          </button>
+          {mobileShowMap && (
+            <button
+              type="button"
+              onClick={() => setMobileShowMap(false)}
+              className="md:hidden fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-30 press flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#15171A] text-white text-[13.5px] font-semibold shadow-xl cursor-pointer"
+            >
+              <List className="w-4 h-4" />
+              <span>{t(lang, 'viewList')}</span>
+            </button>
+          )}
 
           <aside
             className={`fixed z-20 sheet-glass transition-transform duration-300 ease-out
@@ -330,20 +332,31 @@ export default function App() {
                   setSelectedReportId(null);
                   pushUrl(`/lgu/${activeLgu.id}`);
                 }}
+                onShowMap={() => setMobileShowMap(true)}
                 onUpvote={(r) => handleUpvote(r)}
                 onVotePoll={handlePollVote}
               />
             ) : (
               <div className="flex flex-col h-full min-h-0">
-                <div className="relative mb-3">
-                  <Search className="w-4 h-4 text-[#5F5C55] absolute left-3.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder={t(lang, 'searchPlaceholder')}
-                    className="w-full rounded-xl bg-white/95 border border-[#15171A]/12 pl-10 pr-3 py-2.5 text-[15px] placeholder:text-[#5F5C55]/80 focus:outline-none focus:border-[#C81E28]"
-                  />
+                <div className="flex items-center gap-2 mb-3">
+                  <div className="relative flex-1 min-w-0">
+                    <Search className="w-4 h-4 text-[#5F5C55] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder={t(lang, 'searchPlaceholder')}
+                      className="w-full rounded-xl bg-white/95 border border-[#15171A]/12 pl-10 pr-3 py-2.5 text-[15px] placeholder:text-[#5F5C55]/80 focus:outline-none focus:border-[#C81E28]"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setMobileShowMap(true)}
+                    className="md:hidden press shrink-0 flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[#15171A] text-white text-[13px] font-semibold cursor-pointer"
+                  >
+                    <MapIcon className="w-4 h-4" />
+                    <span>{t(lang, 'viewMap')}</span>
+                  </button>
                 </div>
 
                 <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-2.5">
@@ -370,7 +383,7 @@ export default function App() {
                   ))}
                 </div>
 
-                <div className="flex-1 overflow-y-auto sheet-scroll space-y-3 pr-0.5 pb-24 md:pb-2">
+                <div className="flex-1 overflow-y-auto sheet-scroll space-y-3 pr-0.5 pb-6 md:pb-2">
                   <SummaryCard
                     lgu={activeLgu}
                     reports={lguReports}
