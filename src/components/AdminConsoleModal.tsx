@@ -30,6 +30,7 @@ import {
 import type { CivicReport, Lang, Lgu, OfficialStatus } from '../lib/types';
 import { CATEGORIES, getCategoryLabel } from '../lib/categories';
 import { formatRelativeTime, STATUS_LABELS } from '../lib/i18n';
+import { formatBytes } from '../lib/imageOptimizer';
 import {
   adminUpdateReport,
   createAdminUser,
@@ -95,6 +96,7 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
   const [statusDraft, setStatusDraft] = useState<OfficialStatus>(selected?.official_status ?? 'submitted');
   const [noteDraft, setNoteDraft] = useState(selected?.official_note ?? '');
   const [saving, setSaving] = useState(false);
+  const [lightboxUrl, setLightboxUrl] = useState<{ url: string; label: string } | null>(null);
 
   // User Access Management state
   const [adminUsers, setAdminUsers] = useState<LguAdminUser[]>([]);
@@ -856,6 +858,35 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
                         {selected.description}
                       </div>
 
+                      {selected.photos.length > 0 && (
+                        <div className="bg-white rounded-2xl border border-[#15171A]/10 p-4 space-y-2.5">
+                          <div className="text-[12.5px] font-semibold text-[#15171A]">
+                            Photo Evidence ({selected.photos.length})
+                          </div>
+                          <div className="grid grid-cols-3 gap-2.5">
+                            {selected.photos.map((p) => (
+                              <button
+                                key={p.id}
+                                type="button"
+                                onClick={() =>
+                                  setLightboxUrl({
+                                    url: p.url,
+                                    label: `${p.slot} · ${formatBytes(p.size_bytes)}`,
+                                  })
+                                }
+                                className="press relative aspect-square rounded-xl overflow-hidden border border-[#15171A]/10 bg-[#F0EEE8] cursor-zoom-in text-left"
+                              >
+                                <img src={p.url} alt={p.slot} className="w-full h-full object-cover" />
+                                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent px-1.5 py-1 text-[10px] text-white flex justify-between">
+                                  <span className="capitalize">{p.slot}</span>
+                                  <span className="tabular">{formatBytes(p.size_bytes)}</span>
+                                </div>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
                       <div className="bg-white rounded-2xl border border-[#15171A]/10 p-4 space-y-3">
                         <div>
                           <label className="block text-[13px] font-semibold text-[#15171A] mb-1.5">Official Status</label>
@@ -1083,6 +1114,30 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
           </div>
         )}
       </div>
+
+      {/* Full-screen Photo Lightbox */}
+      {lightboxUrl && (
+        <div
+          onClick={() => setLightboxUrl(null)}
+          className="fixed inset-0 z-[70] bg-black/90 backdrop-blur-sm flex flex-col items-center justify-center p-4"
+        >
+          <button
+            type="button"
+            onClick={() => setLightboxUrl(null)}
+            aria-label="Close photo"
+            className="absolute top-[max(1rem,env(safe-area-inset-top))] right-4 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
+          <img
+            src={lightboxUrl.url}
+            alt={lightboxUrl.label}
+            onClick={(e) => e.stopPropagation()}
+            className="max-w-full max-h-[80dvh] rounded-2xl object-contain shadow-2xl"
+          />
+          <div className="mt-3 text-[13px] font-medium text-white/85 capitalize">{lightboxUrl.label}</div>
+        </div>
+      )}
     </div>
   );
 };

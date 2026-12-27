@@ -9,6 +9,7 @@ import {
   Share2,
   ShieldAlert,
   ThumbsUp,
+  X,
 } from 'lucide-react';
 import type { CivicReport, Lang, PollVote } from '../lib/types';
 import { CATEGORY_MAP, getCategoryLabel } from '../lib/categories';
@@ -32,6 +33,7 @@ export const ReportDetailSheet: React.FC<ReportDetailSheetProps> = ({
   onVotePoll,
 }) => {
   const [copied, setCopied] = useState(false);
+  const [lightboxUrl, setLightboxUrl] = useState<{ url: string; label: string } | null>(null);
   const cat = CATEGORY_MAP[report.category_id];
   const status = STATUS_LABELS[report.official_status];
   const citizen = CITIZEN_STATUS_LABELS[report.citizen_status];
@@ -215,13 +217,20 @@ export const ReportDetailSheet: React.FC<ReportDetailSheetProps> = ({
           {report.photos.length > 0 ? (
             <div className="grid grid-cols-3 gap-2">
               {report.photos.map((p) => (
-                <div key={p.id} className="relative aspect-square rounded-xl overflow-hidden border border-[#15171A]/10 bg-[#F0EEE8]">
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() =>
+                    setLightboxUrl({ url: p.url, label: `${p.slot} · ${formatBytes(p.size_bytes)}` })
+                  }
+                  className="press relative aspect-square rounded-xl overflow-hidden border border-[#15171A]/10 bg-[#F0EEE8] cursor-zoom-in text-left"
+                >
                   <img src={p.url} alt={p.slot} className="w-full h-full object-cover" />
                   <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-1.5 py-1 text-[10px] text-white flex justify-between">
                     <span className="capitalize">{p.slot}</span>
                     <span className="tabular">{formatBytes(p.size_bytes)}</span>
                   </div>
-                </div>
+                </button>
               ))}
             </div>
           ) : (
@@ -273,6 +282,30 @@ export const ReportDetailSheet: React.FC<ReportDetailSheetProps> = ({
           </dl>
         </div>
       </div>
+
+      {/* Full-screen Photo Lightbox */}
+      {lightboxUrl && (
+        <div
+          onClick={() => setLightboxUrl(null)}
+          className="fixed inset-0 z-[70] bg-black/90 backdrop-blur-sm flex flex-col items-center justify-center p-4"
+        >
+          <button
+            type="button"
+            onClick={() => setLightboxUrl(null)}
+            aria-label="Close photo"
+            className="absolute top-[max(1rem,env(safe-area-inset-top))] right-4 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
+          <img
+            src={lightboxUrl.url}
+            alt={lightboxUrl.label}
+            onClick={(e) => e.stopPropagation()}
+            className="max-w-full max-h-[80dvh] rounded-2xl object-contain shadow-2xl"
+          />
+          <div className="mt-3 text-[13px] font-medium text-white/85 capitalize">{lightboxUrl.label}</div>
+        </div>
+      )}
     </div>
   );
 };
