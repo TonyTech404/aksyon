@@ -12,9 +12,12 @@ interface LguPickerModalProps {
 export const LguPickerModal: React.FC<LguPickerModalProps> = ({ lgus, selectedId, onSelect, onClose }) => {
   const [query, setQuery] = useState('');
 
-  const filtered = useMemo(() => {
+  const matches = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return lgus;
+    if (!q) {
+      // Show active LGUs first when empty so showcase cities appear right at the top
+      return [...lgus].sort((a, b) => (a.admin_status === 'active' ? -1 : 1) - (b.admin_status === 'active' ? -1 : 1));
+    }
     return lgus.filter(
       (l) =>
         l.name.toLowerCase().includes(q) ||
@@ -22,6 +25,8 @@ export const LguPickerModal: React.FC<LguPickerModalProps> = ({ lgus, selectedId
         l.region.toLowerCase().includes(q)
     );
   }, [lgus, query]);
+
+  const visible = matches.slice(0, 60);
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/45 backdrop-blur-[2px] p-0 sm:p-4">
@@ -55,7 +60,7 @@ export const LguPickerModal: React.FC<LguPickerModalProps> = ({ lgus, selectedId
         </div>
 
         <div className="flex-1 overflow-y-auto sheet-scroll p-3 space-y-1.5">
-          {filtered.map((lgu) => {
+          {visible.map((lgu) => {
             const active = lgu.id === selectedId;
             return (
               <button
@@ -87,6 +92,11 @@ export const LguPickerModal: React.FC<LguPickerModalProps> = ({ lgus, selectedId
               </button>
             );
           })}
+          {matches.length > visible.length && (
+            <p className="text-center text-[12px] text-[#5F5C55] py-2">
+              Showing {visible.length} of {matches.length.toLocaleString()} LGUs — type to search any Philippine city or municipality.
+            </p>
+          )}
         </div>
       </div>
     </div>

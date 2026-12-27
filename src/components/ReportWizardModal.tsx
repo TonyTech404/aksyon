@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { Camera, Check, CheckCircle2, Copy, Loader2, MapPin, ShieldCheck, X } from 'lucide-react';
+import { Camera, Check, CheckCircle2, Copy, Loader2, LocateFixed, MapPin, ShieldCheck, X } from 'lucide-react';
 import type { CategoryId, CivicReport, Lang, Lgu, PhotoSlot } from '../lib/types';
 import { CATEGORIES, getCategoryDesc, getCategoryLabel } from '../lib/categories';
 import { t } from '../lib/i18n';
 import { formatBytes, optimizeImageForR2, type OptimizedImage } from '../lib/imageOptimizer';
 import { createReport } from '../lib/api';
+import { reverseGeocodeCoords } from '../lib/geocode';
 import { CategoryIcon } from './Icon';
 
 interface ReportWizardModalProps {
@@ -44,8 +45,59 @@ export const ReportWizardModal: React.FC<ReportWizardModalProps> = ({
   const [submitting, setSubmitting] = useState(false);
   const [createdReport, setCreatedReport] = useState<CivicReport | null>(null);
   const [copied, setCopied] = useState(false);
+  const [liveCoords, setLiveCoords] = useState(pickedCoords);
+  const [geocoding, setGeocoding] = useState(false);
+  const [autofillNote, setAutofillNote] = useState<string | null>(null);
 
   const activeLgu = lgus.find((l) => l.id === selectedLguId) || initialLgu;
+
+  const handleAutofillFromGps = () => {
+    if (!navigator.geolocation) {
+      setError('Geolocation is not supported on this device.');
+      return;
+    }
+    setGeocoding(true);
+    setAutofillNote(null);
+    setError(null);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        setLiveCoords(coords);
+        try {
+          const result = await reverseGeocodeCoords(coords.lat, coords.lng, lgus);
+          if (result.lgu) setSelectedLguId(result.lgu.id);
+          if (result.barangay) setBarangay(result.barangay);
+          if (result.streetHint) setAddressHint(result.streetHint);
+          if (result.barangay || result.streetHint || result.lgu) {
+            setAutofillNote(
+              lang === 'tl'
+                ? 'Na-autofill ang lokasyon mula sa GPS!'
+                : 'Location autofilled from GPS!'
+            );
+          } else {
+            setAutofillNote(
+              lang === 'tl'
+                ? 'Na-pin ang GPS. Pakilagay na lang ang barangay.'
+                : 'GPS pinned. Please enter your barangay.'
+            );
+          }
+        } catch {
+          setAutofillNote('GPS coordinates updated.');
+        } finally {
+          setGeocoding(false);
+        }
+      },
+      () => {
+        setGeocoding(false);
+        setError(
+          lang === 'tl'
+            ? 'Hindi makuha ang GPS location. Pakisuri ang permission ng browser.'
+            : 'Could not read GPS location. Check browser permission.'
+        );
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  };
 
   const handlePickPhoto = async (slot: PhotoSlot, file: File | undefined) => {
     if (!file) return;
@@ -89,8 +141,8 @@ export const ReportWizardModal: React.FC<ReportWizardModalProps> = ({
         mimeType: string;
       }>;
 
-      const lat = activeLgu.id === initialLgu.id ? pickedCoords.lat : activeLgu.center_lat;
-      const lng = activeLgu.id === initialLgu.id ? pickedCoords.lng : activeLgu.center_lng;
+      const lat = liveCoords.lat;
+      const lng = liveCoords.lng;
 
       const report = await createReport({
         lgu: activeLgu,
@@ -230,15 +282,33 @@ export const ReportWizardModal: React.FC<ReportWizardModalProps> = ({
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 text-[12px] text-[#5F5C55] bg-[#F0EEE8] rounded-xl px-3 py-2">
-                <MapPin className="w-3.5 h-3.5 text-[#C81E28] shrink-0" />
-                <span className="tabular">
-                  Pinned:{' '}
-                  {activeLgu.id === initialLgu.id
-                    ? `${pickedCoords.lat.toFixed(5)}, ${pickedCoords.lng.toFixed(5)}`
-                    : `${activeLgu.center_lat.toFixed(5)}, ${activeLgu.center_lng.toFixed(5)}`}
-                </span>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#5F5C55] bg-[#F0EEE8] rounded-xl px-3 py-2">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <MapPin className="w-3.5 h-3.5 text-[#C81E28] shrink-0" />
+                  <span className="tabular truncate">
+                    {liveCoords.lat.toFixed(5)}, {liveCoords.lng.toFixed(5)}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleAutofillFromGps}
+                  disabled={geocoding}
+                  className="press shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-[#15171A]/12 text-[#15171A] font-semibold text-[11.5px] cursor-pointer disabled:opacity-60"
+                >
+                  {geocoding ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-[#2563EB]" />
+                  ) : (
+                    <LocateFixed className="w-3.5 h-3.5 text-[#2563EB]" />
+                  )}
+                  <span>{geocoding ? 'Locating...' : lang === 'tl' ? 'Autofill via GPS' : 'Autofill via GPS'}</span>
+                </button>
               </div>
+              {autofillNote && (
+                <div className="text-[12px] font-medium text-[#166534] bg-[#DCFCE7]/80 border border-[#16A34A]/20 rounded-xl px-3 py-1.5 flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                  <span>{autofillNote}</span>
+                </div>
+              )}
 
               <div>
                 <label className="block text-[12.5px] font-semibold text-[#15171A] mb-1">{t(lang, 'wizardHeadline')} *</label>

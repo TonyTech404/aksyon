@@ -22,8 +22,9 @@ export default function App() {
   const initialPath = typeof window !== 'undefined' ? window.location.pathname : '/';
   const [lang, setLang] = useState<Lang>('tl');
   const [showWelcome, setShowWelcome] = useState(initialPath === '/' || initialPath === '');
+  const defaultLgu = SEED_LGUS.find((l) => l.id === 'ph-ncr-quezon-city') || SEED_LGUS[0];
   const [lgus, setLgus] = useState<Lgu[]>(SEED_LGUS);
-  const [activeLgu, setActiveLgu] = useState<Lgu>(SEED_LGUS[0]);
+  const [activeLgu, setActiveLgu] = useState<Lgu>(defaultLgu);
   const [reports, setReports] = useState<CivicReport[]>([]);
   const [selectedReportId, setSelectedReportId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -121,7 +122,8 @@ export default function App() {
       setLgus(lguData);
       setReports(reportData);
       if (lguData.length > 0 && initialPath === '/') {
-        setActiveLgu(lguData[0]);
+        const preferred = lguData.find((l) => l.id === 'ph-ncr-quezon-city') || lguData[0];
+        setActiveLgu(preferred);
       }
       applyRouteFromPath(window.location.pathname, lguData, reportData);
     });
