@@ -28,12 +28,34 @@ function generateLocalRef(): string {
   return `AKL-${year}-${num}`;
 }
 
+const LGUS_CACHE_KEY = 'aksyon_lgu_psgc_cache_v1';
+const LGUS_CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes client cache (saves D1 reads!)
+
 export async function fetchLgus(): Promise<Lgu[]> {
   try {
-    const res = await fetch('/api/lgus', { headers: { 'X-Device-Token': getDeviceToken() } });
+    const cachedRaw = sessionStorage.getItem(LGUS_CACHE_KEY);
+    if (cachedRaw) {
+      const parsed = JSON.parse(cachedRaw) as { ts: number; lgus: Lgu[] };
+      if (Date.now() - parsed.ts < LGUS_CACHE_TTL_MS && parsed.lgus.length > 0) {
+        return parsed.lgus;
+      }
+    }
+  } catch {
+    // ignore storage errors
+  }
+
+  try {
+    const res = await fetch('/api/lgus');
     if (res.ok) {
       const data = (await res.json()) as { lgus?: Lgu[] };
-      if (data.lgus && data.lgus.length > 0) return data.lgus;
+      if (data.lgus && data.lgus.length > 0) {
+        try {
+          sessionStorage.setItem(LGUS_CACHE_KEY, JSON.stringify({ ts: Date.now(), lgus: data.lgus }));
+        } catch {
+          // ignore quota issues
+        }
+        return data.lgus;
+      }
     }
   } catch {
     // Worker not running locally — fall back to mirror seed dataset

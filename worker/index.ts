@@ -132,12 +132,13 @@ const CORS_HEADERS = {
   'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Device-Token',
 };
 
-function json(data: unknown, status = 200): Response {
+function json(data: unknown, status = 200, extraHeaders?: Record<string, string>): Response {
   return new Response(JSON.stringify(data), {
     status,
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
       ...CORS_HEADERS,
+      ...(extraHeaders || {}),
     },
   });
 }
@@ -179,6 +180,11 @@ async function checkRateLimit(db: D1Database, bucketKey: string, maxHits: number
     .prepare('UPDATE rate_limits SET count = count + 1 WHERE bucket_key = ?')
     .bind(bucketKey)
     .run();
+
+  // Opportunistic lightweight cleanup (~2% of calls) so rate_limits never bloats
+  if (Math.random() < 0.02) {
+    await db.prepare('DELETE FROM rate_limits WHERE expires_at < ?').bind(now).run();
+  }
   return true;
 }
 
@@ -237,16 +243,46 @@ export default {
         return json({ ok: true, service: 'AksyonLGU API', maxImageBytes });
       }
 
-      // GET /api/lgus
+      // GET /api/lgus — optimized single aggregate + Cloudflare Edge Cache (10 min TTL)
+      // Avoids running 2 x 1,634 correlated subqueries on every visitor load!
       if (pathname === '/api/lgus' && request.method === 'GET') {
-        const result = await env.DB.prepare(
-          `SELECT l.*,
-            (SELECT COUNT(*) FROM reports r WHERE r.lgu_id = l.id) AS report_count,
-            (SELECT COUNT(*) FROM reports r WHERE r.lgu_id = l.id AND r.official_status = 'resolved') AS resolved_count
-           FROM lgus l
-           ORDER BY l.name ASC`
-        ).all();
-        return json({ lgus: result.results });
+        const cache = caches.default;
+        const cacheKey = new Request(url.toString(), { method: 'GET' });
+        const cached = await cache.match(cacheKey);
+        if (cached) return cached;
+
+        const [lguRes, statsRes] = await Promise.all([
+          env.DB.prepare(
+            `SELECT id, psgc_code, name, kind, province, region, center_lat, center_lng, zoom, admin_status, office_name, response_sla_hours
+             FROM lgus
+             ORDER BY name ASC`
+          ).all<Record<string, unknown>>(),
+          env.DB.prepare(
+            `SELECT lgu_id,
+                    COUNT(*) AS report_count,
+                    SUM(CASE WHEN official_status = 'resolved' THEN 1 ELSE 0 END) AS resolved_count
+             FROM reports
+             GROUP BY lgu_id`
+          ).all<{ lgu_id: string; report_count: number; resolved_count: number }>(),
+        ]);
+
+        const statsMap = new Map(statsRes.results.map((s) => [s.lgu_id, s]));
+        const lgus = lguRes.results.map((l) => {
+          const st = statsMap.get(String(l.id));
+          return {
+            ...l,
+            report_count: st?.report_count ?? 0,
+            resolved_count: st?.resolved_count ?? 0,
+          };
+        });
+
+        const response = json(
+          { lgus },
+          200,
+          { 'Cache-Control': 'public, max-age=300, s-maxage=600, stale-while-revalidate=3600' }
+        );
+        await cache.put(cacheKey, response.clone());
+        return response;
       }
 
       // GET /api/reports?lguId=...&categoryId=...&status=...&q=...
@@ -279,16 +315,19 @@ export default {
 
         const whereSql = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : '';
         const stmt = env.DB.prepare(
-          `SELECT r.*, l.name AS lgu_name, l.province, l.region, l.admin_status AS lgu_admin_status, l.office_name
+          `SELECT r.id, r.ref_code, r.lgu_id, r.barangay, r.address_hint, r.category_id,
+                  r.title, r.description, r.lat, r.lng, r.date_seen, r.official_status,
+                  r.official_note, r.citizen_status, r.upvote_count, r.poll_fixed, r.poll_open,
+                  r.poll_worse, r.created_at, r.updated_at,
+                  l.name AS lgu_name, l.province, l.region, l.admin_status AS lgu_admin_status, l.office_name
            FROM reports r
            JOIN lgus l ON l.id = r.lgu_id
            ${whereSql}
            ORDER BY r.created_at DESC
-           LIMIT 200`
+           LIMIT 100`
         );
         const rows = binds.length > 0 ? await stmt.bind(...binds).all() : await stmt.all();
 
-        // Check caller's upvotes & photos in bulk
         const reports = rows.results as Array<Record<string, unknown>>;
         const reportIds = reports.map((r) => String(r.id));
 
@@ -297,37 +336,54 @@ export default {
 
         if (reportIds.length > 0) {
           const placeholders = reportIds.map(() => '?').join(',');
-          const upRes = await env.DB.prepare(
-            `SELECT report_id FROM report_upvotes WHERE device_hash = ? AND report_id IN (${placeholders})`
-          )
-            .bind(deviceHash, ...reportIds)
-            .all<{ report_id: string }>();
-          for (const row of upRes.results) upvotedSet.add(row.report_id);
+          const tasks: Array<Promise<unknown>> = [
+            env.DB.prepare(
+              `SELECT id, report_id, r2_key, slot, mime_type, size_bytes, width, height
+               FROM report_photos WHERE report_id IN (${placeholders})`
+            )
+              .bind(...reportIds)
+              .all<Record<string, unknown>>()
+              .then((phRes) => {
+                for (const p of phRes.results) {
+                  const rid = String(p.report_id);
+                  const list = photosMap.get(rid) || [];
+                  list.push({
+                    ...p,
+                    url: `/api/photos/${encodeURIComponent(String(p.r2_key))}`,
+                  });
+                  photosMap.set(rid, list);
+                }
+              }),
+          ];
 
-          const phRes = await env.DB.prepare(
-            `SELECT id, report_id, r2_key, slot, mime_type, size_bytes, width, height
-             FROM report_photos WHERE report_id IN (${placeholders})`
-          )
-            .bind(...reportIds)
-            .all<Record<string, unknown>>();
-          for (const p of phRes.results) {
-            const rid = String(p.report_id);
-            const list = photosMap.get(rid) || [];
-            list.push({
-              ...p,
-              url: `/api/photos/${encodeURIComponent(String(p.r2_key))}`,
-            });
-            photosMap.set(rid, list);
+          // Skip per-device upvote lookup when caller has no device token
+          if (deviceToken !== 'anonymous') {
+            tasks.push(
+              env.DB.prepare(
+                `SELECT report_id FROM report_upvotes WHERE device_hash = ? AND report_id IN (${placeholders})`
+              )
+                .bind(deviceHash, ...reportIds)
+                .all<{ report_id: string }>()
+                .then((upRes) => {
+                  for (const row of upRes.results) upvotedSet.add(row.report_id);
+                })
+            );
           }
+
+          await Promise.all(tasks);
         }
 
-        return json({
-          reports: reports.map((r) => ({
-            ...r,
-            has_upvoted: upvotedSet.has(String(r.id)),
-            photos: photosMap.get(String(r.id)) || [],
-          })),
-        });
+        return json(
+          {
+            reports: reports.map((r) => ({
+              ...r,
+              has_upvoted: upvotedSet.has(String(r.id)),
+              photos: photosMap.get(String(r.id)) || [],
+            })),
+          },
+          200,
+          { 'Cache-Control': 'public, max-age=15, s-maxage=30, stale-while-revalidate=60' }
+        );
       }
 
       // GET /api/reports/:refOrId
