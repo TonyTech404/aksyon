@@ -1,0 +1,412 @@
+import React, { useState } from 'react';
+import { Camera, Check, CheckCircle2, Copy, Loader2, MapPin, ShieldCheck, X } from 'lucide-react';
+import type { CategoryId, CivicReport, Lang, Lgu, PhotoSlot } from '../lib/types';
+import { CATEGORIES, getCategoryDesc, getCategoryLabel } from '../lib/categories';
+import { t } from '../lib/i18n';
+import { formatBytes, optimizeImageForR2, type OptimizedImage } from '../lib/imageOptimizer';
+import { createReport } from '../lib/api';
+import { CategoryIcon } from './Icon';
+
+interface ReportWizardModalProps {
+  lang: Lang;
+  lgu: Lgu;
+  lgus: Lgu[];
+  pickedCoords: { lat: number; lng: number };
+  onClose: () => void;
+  onCreated: (report: CivicReport) => void;
+}
+
+const SLOTS: Array<{ id: PhotoSlot; labelKey: 'wizardPhotoWide' | 'wizardPhotoCloseup' | 'wizardPhotoLandmark' }> = [
+  { id: 'wide', labelKey: 'wizardPhotoWide' },
+  { id: 'closeup', labelKey: 'wizardPhotoCloseup' },
+  { id: 'landmark', labelKey: 'wizardPhotoLandmark' },
+];
+
+export const ReportWizardModal: React.FC<ReportWizardModalProps> = ({
+  lang,
+  lgu: initialLgu,
+  lgus,
+  pickedCoords,
+  onClose,
+  onCreated,
+}) => {
+  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [selectedLguId, setSelectedLguId] = useState(initialLgu.id);
+  const [categoryId, setCategoryId] = useState<CategoryId>('pothole');
+  const [barangay, setBarangay] = useState('');
+  const [addressHint, setAddressHint] = useState('');
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [dateSeen, setDateSeen] = useState(() => new Date().toISOString().slice(0, 10));
+  const [photos, setPhotos] = useState<Partial<Record<PhotoSlot, OptimizedImage>>>({});
+  const [compressingSlot, setCompressingSlot] = useState<PhotoSlot | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [createdReport, setCreatedReport] = useState<CivicReport | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  const activeLgu = lgus.find((l) => l.id === selectedLguId) || initialLgu;
+
+  const handlePickPhoto = async (slot: PhotoSlot, file: File | undefined) => {
+    if (!file) return;
+    setError(null);
+    setCompressingSlot(slot);
+    try {
+      const optimized = await optimizeImageForR2(file);
+      setPhotos((prev) => ({ ...prev, [slot]: optimized }));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Image optimization failed.');
+    } finally {
+      setCompressingSlot(null);
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!barangay.trim() || !title.trim()) {
+      setError(lang === 'tl' ? 'Pakilagay ang barangay at maikling pamagat.' : 'Please enter barangay and headline.');
+      return;
+    }
+
+    setError(null);
+    setSubmitting(true);
+    try {
+      const photoList = SLOTS.map((s) => {
+        const img = photos[s.id];
+        if (!img) return null;
+        return {
+          slot: s.id,
+          file: img.file,
+          previewUrl: img.previewUrl,
+          sizeBytes: img.optimizedBytes,
+          mimeType: img.mimeType,
+        };
+      }).filter(Boolean) as Array<{
+        slot: PhotoSlot;
+        file: File;
+        previewUrl: string;
+        sizeBytes: number;
+        mimeType: string;
+      }>;
+
+      const lat = activeLgu.id === initialLgu.id ? pickedCoords.lat : activeLgu.center_lat;
+      const lng = activeLgu.id === initialLgu.id ? pickedCoords.lng : activeLgu.center_lng;
+
+      const report = await createReport({
+        lgu: activeLgu,
+        barangay: barangay.trim(),
+        addressHint: addressHint.trim(),
+        categoryId,
+        title: title.trim(),
+        description: description.trim() || title.trim(),
+        lat,
+        lng,
+        dateSeen,
+        photos: photoList,
+      });
+      setCreatedReport(report);
+      onCreated(report);
+      setStep(3);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not submit report.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const copyRef = async () => {
+    if (!createdReport) return;
+    try {
+      await navigator.clipboard.writeText(createdReport.ref_code);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // ignore
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/45 backdrop-blur-[2px] p-0 sm:p-4">
+      <div className="w-full sm:max-w-[500px] max-h-[92dvh] bg-[#F6F5F1] rounded-t-3xl sm:rounded-3xl border border-[#15171A]/12 shadow-2xl flex flex-col overflow-hidden animate-sheet-in">
+        <div className="flex items-center justify-between px-5 py-4 bg-white border-b border-[#15171A]/10">
+          <div>
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#B45309]">
+              {step === 3 ? 'Success' : `Step ${step} of 2`}
+            </div>
+            <h2 className="font-head font-semibold text-[20px] text-[#15171A]">
+              {step === 1 ? t(lang, 'wizardStep1') : step === 2 ? t(lang, 'wizardStep2') : t(lang, 'wizardSubmittedTitle')}
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="press w-8 h-8 rounded-full bg-[#F0EEE8] hover:bg-[#E5E2D9] flex items-center justify-center text-[#15171A] cursor-pointer"
+            aria-label="Close"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto sheet-scroll p-5">
+          {step === 1 && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {CATEGORIES.map((cat) => {
+                const selected = cat.id === categoryId;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => {
+                      setCategoryId(cat.id);
+                      setStep(2);
+                    }}
+                    className={`press text-left p-3.5 rounded-2xl border transition-all flex items-start gap-3 cursor-pointer ${
+                      selected
+                        ? 'bg-white border-[#C81E28] shadow-[0_4px_14px_rgba(200,30,40,0.12)]'
+                        : 'bg-white border-[#15171A]/10 hover:border-[#15171A]/25'
+                    }`}
+                  >
+                    <span
+                      className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+                      style={{ backgroundColor: cat.bg, color: cat.color }}
+                    >
+                      <CategoryIcon id={cat.id} className="w-[18px] h-[18px]" />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="font-semibold text-[14.5px] text-[#15171A] leading-tight">
+                        {getCategoryLabel(cat.id, lang)}
+                      </div>
+                      <div className="text-[12.5px] text-[#5F5C55] mt-0.5 leading-snug">
+                        {getCategoryDesc(cat.id, lang)}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {step === 2 && (
+            <form id="aksyon-report-form" onSubmit={handleSubmit} className="space-y-4">
+              <div className="flex items-center justify-between bg-white rounded-xl border border-[#15171A]/10 px-3 py-2">
+                <div className="flex items-center gap-2 text-[14px] font-semibold text-[#15171A]">
+                  <CategoryIcon id={categoryId} className="w-4 h-4 text-[#C81E28]" />
+                  <span>{getCategoryLabel(categoryId, lang)}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setStep(1)}
+                  className="text-[12.5px] font-semibold text-[#B45309] cursor-pointer"
+                >
+                  {t(lang, 'change')}
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[12.5px] font-semibold text-[#15171A] mb-1">City / Municipality</label>
+                  <select
+                    value={selectedLguId}
+                    onChange={(e) => setSelectedLguId(e.target.value)}
+                    className="w-full rounded-xl bg-white border border-[#15171A]/15 px-3 py-2.5 text-[14px] text-[#15171A] focus:outline-none focus:border-[#C81E28]"
+                  >
+                    {lgus.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name} {item.admin_status === 'awaiting_rep' ? '(Awaiting Rep)' : ''}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[12.5px] font-semibold text-[#15171A] mb-1">{t(lang, 'wizardBarangay')} *</label>
+                  <input
+                    type="text"
+                    required
+                    value={barangay}
+                    onChange={(e) => setBarangay(e.target.value)}
+                    placeholder="e.g., Brgy. Kamuning"
+                    className="w-full rounded-xl bg-white border border-[#15171A]/15 px-3 py-2.5 text-[14px] focus:outline-none focus:border-[#C81E28]"
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 text-[12px] text-[#5F5C55] bg-[#F0EEE8] rounded-xl px-3 py-2">
+                <MapPin className="w-3.5 h-3.5 text-[#C81E28] shrink-0" />
+                <span className="tabular">
+                  Pinned:{' '}
+                  {activeLgu.id === initialLgu.id
+                    ? `${pickedCoords.lat.toFixed(5)}, ${pickedCoords.lng.toFixed(5)}`
+                    : `${activeLgu.center_lat.toFixed(5)}, ${activeLgu.center_lng.toFixed(5)}`}
+                </span>
+              </div>
+
+              <div>
+                <label className="block text-[12.5px] font-semibold text-[#15171A] mb-1">{t(lang, 'wizardHeadline')} *</label>
+                <input
+                  type="text"
+                  required
+                  maxLength={140}
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="e.g., Malalim na lubak tapat ng elementary school"
+                  className="w-full rounded-xl bg-white border border-[#15171A]/15 px-3 py-2.5 text-[14px] focus:outline-none focus:border-[#C81E28]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[12.5px] font-semibold text-[#15171A] mb-1">{t(lang, 'wizardAddress')}</label>
+                <input
+                  type="text"
+                  maxLength={200}
+                  value={addressHint}
+                  onChange={(e) => setAddressHint(e.target.value)}
+                  placeholder="e.g., Corner East Ave., malapit sa footbridge"
+                  className="w-full rounded-xl bg-white border border-[#15171A]/15 px-3 py-2.5 text-[14px] focus:outline-none focus:border-[#C81E28]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[12.5px] font-semibold text-[#15171A] mb-1">{t(lang, 'wizardDesc')}</label>
+                <textarea
+                  rows={3}
+                  maxLength={1200}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Gaano kalala o gaano katagal na ito?"
+                  className="w-full rounded-xl bg-white border border-[#15171A]/15 px-3 py-2.5 text-[14px] focus:outline-none focus:border-[#C81E28] resize-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[12.5px] font-semibold text-[#15171A] mb-1">{t(lang, 'wizardDateSeen')}</label>
+                <input
+                  type="date"
+                  value={dateSeen}
+                  onChange={(e) => setDateSeen(e.target.value)}
+                  className="w-full rounded-xl bg-white border border-[#15171A]/15 px-3 py-2.5 text-[14px] focus:outline-none focus:border-[#C81E28]"
+                />
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-[12.5px] font-semibold text-[#15171A]">{t(lang, 'wizardPhotosLabel')}</label>
+                  <span className="text-[11px] font-semibold text-[#166534] bg-[#DCFCE7] px-2 py-0.5 rounded-full">
+                    EXIF stripped
+                  </span>
+                </div>
+                <div className="grid grid-cols-3 gap-2.5">
+                  {SLOTS.map((slot) => {
+                    const img = photos[slot.id];
+                    const busy = compressingSlot === slot.id;
+                    return (
+                      <label
+                        key={slot.id}
+                        className={`relative aspect-square rounded-2xl border-2 border-dashed flex flex-col items-center justify-center overflow-hidden cursor-pointer transition-colors ${
+                          img ? 'border-[#16A34A] bg-white' : 'border-[#15171A]/18 bg-white hover:border-[#C81E28]/50'
+                        }`}
+                      >
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => handlePickPhoto(slot.id, e.target.files?.[0])}
+                        />
+                        {busy ? (
+                          <Loader2 className="w-5 h-5 text-[#B45309] animate-spin" />
+                        ) : img ? (
+                          <>
+                            <img src={img.previewUrl} alt={slot.id} className="w-full h-full object-cover" />
+                            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/45 to-transparent p-1.5 text-[10px] text-white">
+                              <div className="font-semibold truncate">{t(lang, slot.labelKey)}</div>
+                              <div className="tabular text-[#86EFAC]">
+                                {formatBytes(img.optimizedBytes)} (-{img.savedPercent}%)
+                              </div>
+                            </div>
+                          </>
+                        ) : (
+                          <div className="text-center px-2">
+                            <Camera className="w-5 h-5 text-[#5F5C55] mx-auto mb-1" />
+                            <span className="text-[11.5px] font-medium text-[#5F5C55] leading-tight block">
+                              {t(lang, slot.labelKey)}
+                            </span>
+                          </div>
+                        )}
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex items-start gap-2 rounded-xl bg-[#DCFCE7]/65 border border-[#16A34A]/20 p-3 text-[12px] text-[#166534]">
+                <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>{t(lang, 'wizardPrivacy')}</span>
+              </div>
+
+              {error && (
+                <div className="rounded-xl bg-[#FEE2E2] border border-[#C81E28]/25 text-[#991B1B] px-3 py-2 text-[13px]">
+                  {error}
+                </div>
+              )}
+            </form>
+          )}
+
+          {step === 3 && createdReport && (
+            <div className="text-center py-4 space-y-4">
+              <div className="w-14 h-14 rounded-full bg-[#DCFCE7] text-[#166534] flex items-center justify-center mx-auto">
+                <CheckCircle2 className="w-8 h-8" />
+              </div>
+              <p className="text-[14px] text-[#5F5C55] max-w-[340px] mx-auto">{t(lang, 'wizardSubmittedSub')}</p>
+
+              <div className="bg-white rounded-2xl border border-[#15171A]/12 p-4 inline-flex flex-col items-center gap-2 min-w-[240px]">
+                <span className="text-[11.5px] uppercase tracking-wider font-semibold text-[#5F5C55]">Reference Code</span>
+                <span className="font-mono font-bold text-[24px] tracking-wider text-[#15171A]">
+                  {createdReport.ref_code}
+                </span>
+                <button
+                  type="button"
+                  onClick={copyRef}
+                  className="press flex items-center gap-1.5 text-[12.5px] font-semibold px-3 py-1.5 rounded-full bg-[#F0EEE8] hover:bg-[#E5E2D9] cursor-pointer"
+                >
+                  {copied ? <Check className="w-3.5 h-3.5 text-[#166534]" /> : <Copy className="w-3.5 h-3.5" />}
+                  {copied ? t(lang, 'copied') : t(lang, 'copyCode')}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="px-5 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] bg-white border-t border-[#15171A]/10 flex items-center justify-end gap-2">
+          {step === 2 && (
+            <>
+              <button
+                type="button"
+                onClick={() => setStep(1)}
+                className="press px-4 py-2.5 rounded-xl text-[13.5px] font-semibold text-[#5F5C55] hover:bg-[#F0EEE8] cursor-pointer"
+              >
+                {t(lang, 'back')}
+              </button>
+              <button
+                type="submit"
+                form="aksyon-report-form"
+                disabled={submitting}
+                className="press flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#C81E28] hover:bg-[#A91620] disabled:opacity-60 text-white text-[14px] font-semibold cursor-pointer"
+              >
+                {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
+                {t(lang, 'wizardSubmit')}
+              </button>
+            </>
+          )}
+          {step === 3 && (
+            <button
+              type="button"
+              onClick={onClose}
+              className="press w-full py-2.5 rounded-xl bg-[#15171A] text-white text-[14px] font-semibold cursor-pointer"
+            >
+              {t(lang, 'done')}
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};

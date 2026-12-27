@@ -1,0 +1,220 @@
+@import "tailwindcss";
+@import "maplibre-gl/dist/maplibre-gl.css";
+
+:root {
+  /* TrackRepublic Light-Theme Editorial Tokens for AksyonLGU */
+  --bg-canvas: #F6F5F1;
+  --bg-glass: rgba(255, 255, 255, 0.9);
+  --bg-glass-solid: rgba(255, 255, 255, 0.96);
+  --bg-card: #FFFFFF;
+  --bg-sub: #F0EEE8;
+  --line: rgba(21, 23, 26, 0.11);
+  --line-strong: rgba(21, 23, 26, 0.18);
+  --ink: #15171A;
+  --muted: #5F5C55;
+  --crimson: #C81E28;
+  --crimson-hover: #A91620;
+  --amber: #D97706;
+  --amber-text: #B45309;
+  --head-font: "Jost", Futura, "Century Gothic", sans-serif;
+  --sys-font: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+  --ez: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  height: 100dvh;
+  margin: 0;
+  padding: 0;
+  font-size: 16px;
+  line-height: 1.45;
+  font-family: var(--sys-font);
+  background: var(--bg-canvas);
+  color: var(--ink);
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Prevent iOS Safari zoom on focused inputs */
+@media (max-width: 639px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+.font-head {
+  font-family: var(--head-font);
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.sheet-glass {
+  background: var(--bg-glass);
+  backdrop-filter: blur(22px) saturate(1.18);
+  -webkit-backdrop-filter: blur(22px) saturate(1.18);
+  border: 1px solid var(--line);
+  box-shadow: 0 18px 48px rgba(17, 20, 24, 0.1), 0 2px 8px rgba(17, 20, 24, 0.04);
+}
+
+.press {
+  transition: transform 140ms var(--ez), background-color 140ms var(--ez), border-color 140ms var(--ez), opacity 140ms var(--ez);
+}
+.press:active {
+  transform: scale(0.96);
+}
+
+.sheet-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(21, 23, 26, 0.18) transparent;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.sheet-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.sheet-scroll::-webkit-scrollbar-thumb {
+  background: rgba(21, 23, 26, 0.16);
+  border-radius: 999px;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* MapLibre controls aligned flush with Locate Me button */
+.maplibregl-ctrl-top-right {
+  top: 70px !important;
+  right: 12px !important;
+}
+@media (min-width: 768px) {
+  .maplibregl-ctrl-top-right {
+    right: 28px !important;
+  }
+}
+.maplibregl-ctrl-top-right .maplibregl-ctrl {
+  margin: 0 !important;
+}
+.maplibregl-ctrl-group button {
+  width: 32px !important;
+  height: 32px !important;
+}
+.maplibregl-ctrl-group {
+  border: 1px solid var(--line) !important;
+  border-radius: 12px !important;
+  overflow: hidden;
+  box-shadow: 0 6px 20px rgba(17, 20, 24, 0.08) !important;
+  background: rgba(255, 255, 255, 0.92) !important;
+}
+.maplibregl-ctrl-attrib {
+  font-size: 10px !important;
+  background: rgba(246, 245, 241, 0.8) !important;
+  color: #5F5C55 !important;
+}
+.maplibregl-marker {
+  cursor: pointer;
+}
+
+@keyframes sheetSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-sheet-in {
+  animation: sheetSlideUp 220ms var(--ez);
+}
+
+/* Override Clerk's unlayered default card styles inside AksyonLGU Admin login */
+.aksyon-clerk-signin,
+.aksyon-clerk-signin .cl-rootBox,
+.aksyon-clerk-signin .cl-signIn-root,
+.aksyon-clerk-signin .cl-cardBox {
+  width: 100% !important;
+  max-width: 100% !important;
+  box-shadow: none !important;
+  border: 0 !important;
+  background: transparent !important;
+}
+
+.aksyon-clerk-signin .cl-card {
+  width: 100% !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  box-shadow: none !important;
+  border: 0 !important;
+  background: transparent !important;
+  gap: 1rem !important;
+}
+
+.aksyon-clerk-signin .cl-header {
+  display: none !important;
+}
+
+.aksyon-clerk-signin .cl-socialButtonsBlockButton {
+  height: 44px !important;
+  border-radius: 0.75rem !important;
+  border: 1px solid rgba(21, 23, 26, 0.14) !important;
+  background: #F6F5F1 !important;
+  box-shadow: none !important;
+}
+
+.aksyon-clerk-signin .cl-socialButtonsBlockButton:hover {
+  background: #EDEBE4 !important;
+}
+
+.aksyon-clerk-signin .cl-formFieldInput {
+  height: 44px !important;
+  border-radius: 0.75rem !important;
+  border: 1px solid rgba(21, 23, 26, 0.15) !important;
+  background: #F6F5F1 !important;
+  box-shadow: none !important;
+}
+
+.aksyon-clerk-signin .cl-formFieldInput:focus {
+  border-color: #C81E28 !important;
+  box-shadow: 0 0 0 3px rgba(200, 30, 40, 0.12) !important;
+}
+
+.aksyon-clerk-signin .cl-formButtonPrimary {
+  height: 44px !important;
+  border-radius: 0.75rem !important;
+  background: #C81E28 !important;
+  box-shadow: 0 6px 18px rgba(200, 30, 40, 0.22) !important;
+  border: none !important;
+}
+
+.aksyon-clerk-signin .cl-formButtonPrimary:hover {
+  background: #A91620 !important;
+}
+
+.aksyon-clerk-signin .cl-footer {
+  background: transparent !important;
+  background-image: none !important;
+  border-top: 1px solid rgba(21, 23, 26, 0.08) !important;
+  margin-top: 0.75rem !important;
+  padding-top: 0.5rem !important;
+}
+
+.aksyon-clerk-signin .cl-footer > div {
+  background: transparent !important;
+  background-image: none !important;
+}

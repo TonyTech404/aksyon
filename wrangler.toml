@@ -1,0 +1,28 @@
+name = "aksyon-lgu"
+main = "worker/index.ts"
+compatibility_date = "2025-05-01"
+compatibility_flags = ["nodejs_compat"]
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+# Cloudflare D1 Database (create with: wrangler d1 create aksyon-lgu-db)
+[[d1_databases]]
+binding = "DB"
+database_name = "aksyon-lgu-db"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+# Cloudflare R2 Bucket for optimized report photos (max 250 KB/image)
+# Create with: wrangler r2 bucket create aksyon-lgu-photos
+[[r2_buckets]]
+binding = "PHOTOS"
+bucket_name = "aksyon-lgu-photos"
+
+[vars]
+ENVIRONMENT = "production"
+MAX_IMAGE_BYTES = "256000"
+TURNSTILE_ENABLED = "false"
