@@ -467,12 +467,23 @@ export default function App() {
           lang={lang}
           lgu={activeLgu}
           lgus={lgus}
+          existingReports={reports}
           pickedCoords={pickedCoords}
           onClose={() => {
             setWizardOpen(false);
             if (!selectedReportId) pushUrl(showWelcome ? '/' : `/lgu/${activeLgu.id}`);
           }}
           onCreated={handleReportCreated}
+          onUpvoteExisting={(dup) => {
+            if (!dup.has_upvoted) handleUpvote(dup);
+            const owning = lgus.find((l) => l.id === dup.lgu_id);
+            if (owning) setActiveLgu(owning);
+            setWizardOpen(false);
+            setSelectedReportId(dup.id);
+            setShowWelcome(false);
+            setMobileShowMap(false);
+            pushUrl(`/reports/${dup.ref_code}`);
+          }}
         />
       )}
 

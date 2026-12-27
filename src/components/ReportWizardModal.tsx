@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
-import { Camera, Check, CheckCircle2, Copy, Loader2, LocateFixed, MapPin, ShieldCheck, X } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { AlertTriangle, Camera, Check, CheckCircle2, Copy, Loader2, LocateFixed, MapPin, ShieldCheck, ThumbsUp, X } from 'lucide-react';
 import type { CategoryId, CivicReport, Lang, Lgu, PhotoSlot } from '../lib/types';
 import { CATEGORIES, getCategoryDesc, getCategoryLabel } from '../lib/categories';
 import { t } from '../lib/i18n';
 import { formatBytes, optimizeImageForR2, type OptimizedImage } from '../lib/imageOptimizer';
 import { createReport } from '../lib/api';
+import { haversineKm } from '../lib/seedData';
 import { reverseGeocodeCoords } from '../lib/geocode';
 import { CategoryIcon } from './Icon';
 
@@ -12,9 +13,11 @@ interface ReportWizardModalProps {
   lang: Lang;
   lgu: Lgu;
   lgus: Lgu[];
+  existingReports: CivicReport[];
   pickedCoords: { lat: number; lng: number };
   onClose: () => void;
   onCreated: (report: CivicReport) => void;
+  onUpvoteExisting: (report: CivicReport) => void;
 }
 
 const SLOTS: Array<{ id: PhotoSlot; labelKey: 'wizardPhotoWide' | 'wizardPhotoCloseup' | 'wizardPhotoLandmark' }> = [
@@ -27,9 +30,11 @@ export const ReportWizardModal: React.FC<ReportWizardModalProps> = ({
   lang,
   lgu: initialLgu,
   lgus,
+  existingReports,
   pickedCoords,
   onClose,
   onCreated,
+  onUpvoteExisting,
 }) => {
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [selectedLguId, setSelectedLguId] = useState(initialLgu.id);
@@ -50,6 +55,23 @@ export const ReportWizardModal: React.FC<ReportWizardModalProps> = ({
   const [autofillNote, setAutofillNote] = useState<string | null>(null);
 
   const activeLgu = lgus.find((l) => l.id === selectedLguId) || initialLgu;
+
+  // Duplicate detection: find open reports within 250m (zero extra D1 reads!)
+  const nearbyDuplicates = useMemo(() => {
+    return existingReports
+      .filter((r) => r.official_status !== 'resolved' && r.official_status !== 'rejected')
+      .map((r) => {
+        const distMeters = Math.round(haversineKm(liveCoords.lat, liveCoords.lng, r.lat, r.lng) * 1000);
+        const sameCategory = r.category_id === categoryId;
+        return { report: r, distMeters, sameCategory };
+      })
+      .filter((item) => item.distMeters <= 250 || (item.sameCategory && item.distMeters <= 400))
+      .sort((a, b) => {
+        if (a.sameCategory !== b.sameCategory) return a.sameCategory ? -1 : 1;
+        return a.distMeters - b.distMeters;
+      })
+      .slice(0, 2);
+  }, [existingReports, liveCoords.lat, liveCoords.lng, categoryId]);
 
   const handleAutofillFromGps = () => {
     if (!navigator.geolocation) {
@@ -411,6 +433,44 @@ export const ReportWizardModal: React.FC<ReportWizardModalProps> = ({
                 <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>{t(lang, 'wizardPrivacy')}</span>
               </div>
+
+              {/* Duplicate Detection Warning (Zero extra D1 reads) */}
+              {nearbyDuplicates.length > 0 && (
+                <div className="rounded-2xl bg-[#FEF3C7]/85 border border-[#F59E0B]/40 p-3.5 space-y-2.5">
+                  <div className="flex items-start gap-2 text-[12.5px] font-semibold text-[#92400E]">
+                    <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                    <span>
+                      {lang === 'tl'
+                        ? 'May kahawig na bukas na ulat malapit dito — gusto mo bang i-upvote na lang?'
+                        : 'Possible duplicate open report nearby — upvote it instead?'}
+                    </span>
+                  </div>
+                  <div className="space-y-2">
+                    {nearbyDuplicates.map(({ report: dup, distMeters, sameCategory }) => (
+                      <div
+                        key={dup.id}
+                        className="flex items-center justify-between gap-2 bg-white rounded-xl border border-[#F59E0B]/30 px-3 py-2"
+                      >
+                        <div className="min-w-0">
+                          <div className="text-[13px] font-semibold text-[#15171A] truncate">{dup.title}</div>
+                          <div className="text-[11px] text-[#5F5C55] tabular">
+                            {dup.ref_code} · ~{distMeters}m away
+                            {sameCategory ? ' · same category' : ''}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => onUpvoteExisting(dup)}
+                          className="press shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#C81E28] hover:bg-[#A91620] text-white text-[11.5px] font-semibold cursor-pointer"
+                        >
+                          <ThumbsUp className="w-3 h-3" />
+                          <span>Me too ({dup.upvote_count})</span>
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {error && (
                 <div className="rounded-xl bg-[#FEE2E2] border border-[#C81E28]/25 text-[#991B1B] px-3 py-2 text-[13px]">
