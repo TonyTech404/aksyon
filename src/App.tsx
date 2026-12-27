@@ -194,12 +194,14 @@ export default function App() {
 
           <aside
             className={`fixed z-20 sheet-glass transition-transform duration-300 ease-out
-              left-0 right-0 bottom-0 h-[66dvh] rounded-t-[24px] p-4 pb-[env(safe-area-inset-bottom)]
+              left-0 right-0 bottom-0 h-[66dvh] rounded-t-[24px] px-4 pt-2.5 pb-[env(safe-area-inset-bottom)]
               md:top-[76px] md:left-7 md:bottom-7 md:right-auto md:w-[432px] md:h-auto md:rounded-[26px] md:p-4
               flex flex-col
-              ${mobileShowMap ? 'translate-y-[92%] md:translate-y-0' : 'translate-y-0'}
+              ${mobileShowMap ? 'translate-y-[calc(100%-148px)] md:translate-y-0' : 'translate-y-0'}
             `}
           >
+            {/* Subtle mobile grab handle */}
+            <div className="md:hidden w-10 h-1 rounded-full bg-[#15171A]/18 mx-auto mb-2.5 shrink-0" />
             {selectedReport ? (
               <ReportDetailSheet
                 report={selectedReport}

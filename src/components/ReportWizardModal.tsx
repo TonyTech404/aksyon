@@ -147,7 +147,7 @@ export const ReportWizardModal: React.FC<ReportWizardModalProps> = ({
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto sheet-scroll p-5">
+        <div className="flex-1 overflow-y-auto overflow-x-hidden sheet-scroll p-5">
           {step === 1 && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {CATEGORIES.map((cat) => {
@@ -277,13 +277,13 @@ export const ReportWizardModal: React.FC<ReportWizardModalProps> = ({
                 />
               </div>
 
-              <div>
+              <div className="min-w-0">
                 <label className="block text-[12.5px] font-semibold text-[#15171A] mb-1">{t(lang, 'wizardDateSeen')}</label>
                 <input
                   type="date"
                   value={dateSeen}
                   onChange={(e) => setDateSeen(e.target.value)}
-                  className="w-full rounded-xl bg-white border border-[#15171A]/15 px-3 py-2.5 text-[14px] focus:outline-none focus:border-[#C81E28]"
+                  className="block w-full min-w-0 max-w-full box-border appearance-none rounded-xl bg-white border border-[#15171A]/15 px-3 py-2.5 text-[16px] sm:text-[14px] focus:outline-none focus:border-[#C81E28]"
                 />
               </div>
 

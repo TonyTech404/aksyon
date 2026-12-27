@@ -41,13 +41,24 @@ body,
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Prevent iOS Safari zoom on focused inputs */
-@media (max-width: 639px) {
+/* Prevent iOS Safari auto-zoom & date input overflow */
+@media (max-width: 767px) {
   input,
   select,
   textarea {
     font-size: 16px !important;
   }
+}
+
+input[type="date"] {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  -webkit-appearance: none;
+  appearance: none;
+  min-height: 44px;
 }
 
 .font-head {
