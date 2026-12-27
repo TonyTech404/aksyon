@@ -658,8 +658,16 @@ export default {
             });
             clerkUserId = createdClerk.id;
           } catch (err) {
-            const msg = err instanceof Error ? err.message : 'Failed to create user in Clerk.';
-            return json({ error: msg }, 400);
+            const clerkErr = err as {
+              errors?: Array<{ longMessage?: string; message?: string }>;
+              message?: string;
+            };
+            const detail =
+              clerkErr.errors?.[0]?.longMessage ||
+              clerkErr.errors?.[0]?.message ||
+              clerkErr.message ||
+              'Failed to create user in Clerk.';
+            return json({ error: detail }, 400);
           }
         }
 
