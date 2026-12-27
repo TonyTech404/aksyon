@@ -231,23 +231,69 @@ export const ReportDetailSheet: React.FC<ReportDetailSheetProps> = ({
             <span className="text-[11.5px] text-[#5F5C55]">Max 250 KB/img · R2</span>
           </div>
           {report.photos.length > 0 ? (
-            <div className="grid grid-cols-3 gap-2">
-              {report.photos.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() =>
-                    setLightboxUrl({ url: p.url, label: `${p.slot} · ${formatBytes(p.size_bytes)}` })
-                  }
-                  className="press relative aspect-square rounded-xl overflow-hidden border border-[#15171A]/10 bg-[#F0EEE8] cursor-zoom-in text-left"
-                >
-                  <img src={p.url} alt={p.slot} className="w-full h-full object-cover" />
-                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-1.5 py-1 text-[10px] text-white flex justify-between">
-                    <span className="capitalize">{p.slot}</span>
-                    <span className="tabular">{formatBytes(p.size_bytes)}</span>
-                  </div>
-                </button>
-              ))}
+            <div className="space-y-3">
+              {(() => {
+                const beforePhotos = report.photos.filter((p) => p.slot !== 'followup');
+                const afterPhotos = report.photos.filter((p) => p.slot === 'followup');
+                return (
+                  <>
+                    {beforePhotos.length > 0 && (
+                      <div>
+                        {afterPhotos.length > 0 && (
+                          <div className="text-[11px] font-semibold uppercase tracking-wider text-[#5F5C55] mb-1.5">
+                            Before (Citizen Report)
+                          </div>
+                        )}
+                        <div className="grid grid-cols-3 gap-2">
+                          {beforePhotos.map((p) => (
+                            <button
+                              key={p.id}
+                              type="button"
+                              onClick={() =>
+                                setLightboxUrl({ url: p.url, label: `Before · ${p.slot} · ${formatBytes(p.size_bytes)}` })
+                              }
+                              className="press relative aspect-square rounded-xl overflow-hidden border border-[#15171A]/10 bg-[#F0EEE8] cursor-zoom-in text-left"
+                            >
+                              <img src={p.url} alt={p.slot} className="w-full h-full object-cover" />
+                              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-1.5 py-1 text-[10px] text-white flex justify-between">
+                                <span className="capitalize">{p.slot}</span>
+                                <span className="tabular">{formatBytes(p.size_bytes)}</span>
+                              </div>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {afterPhotos.length > 0 && (
+                      <div>
+                        <div className="text-[11px] font-semibold uppercase tracking-wider text-[#166534] mb-1.5 flex items-center gap-1">
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          After (Official LGU Resolution Proof)
+                        </div>
+                        <div className="grid grid-cols-3 gap-2">
+                          {afterPhotos.map((p) => (
+                            <button
+                              key={p.id}
+                              type="button"
+                              onClick={() =>
+                                setLightboxUrl({ url: p.url, label: `After (Resolved Proof) · ${formatBytes(p.size_bytes)}` })
+                              }
+                              className="press relative aspect-square rounded-xl overflow-hidden border-2 border-[#16A34A]/50 bg-[#F0EEE8] cursor-zoom-in text-left"
+                            >
+                              <img src={p.url} alt="Resolution proof" className="w-full h-full object-cover" />
+                              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#166534]/85 to-transparent px-1.5 py-1 text-[10px] text-white flex justify-between">
+                                <span>After</span>
+                                <span className="tabular">{formatBytes(p.size_bytes)}</span>
+                              </div>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
             </div>
           ) : (
             <p className="text-[13px] text-[#5F5C55]">{t(lang, 'noPhotosYet')}</p>

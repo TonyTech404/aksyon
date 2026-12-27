@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   ArrowRight,
   BarChart3,
+  Camera,
   CheckCircle2,
   ClipboardList,
   Clock,
@@ -13,6 +14,7 @@ import {
   Eye,
   EyeOff,
   FileSpreadsheet,
+  History,
   Loader2,
   Lock,
   LogOut,
@@ -30,12 +32,14 @@ import {
 import type { CivicReport, Lang, Lgu, OfficialStatus } from '../lib/types';
 import { CATEGORIES, getCategoryLabel } from '../lib/categories';
 import { formatRelativeTime, STATUS_LABELS } from '../lib/i18n';
-import { formatBytes } from '../lib/imageOptimizer';
+import { formatBytes, optimizeImageForR2 } from '../lib/imageOptimizer';
 import {
   adminUpdateReport,
   createAdminUser,
   fetchAdminUsers,
+  fetchTicketAuditLogs,
   removeAdminUser,
+  uploadResolutionPhoto,
   verifyAdminAccess,
   type AdminAccessResult,
   type LguAdminUser,
@@ -97,6 +101,10 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
   const [noteDraft, setNoteDraft] = useState(selected?.official_note ?? '');
   const [saving, setSaving] = useState(false);
   const [lightboxUrl, setLightboxUrl] = useState<{ url: string; label: string } | null>(null);
+  const [uploadingProof, setUploadingProof] = useState(false);
+  const [proofError, setProofError] = useState<string | null>(null);
+  const [auditLogs, setAuditLogs] = useState<NonNullable<CivicReport['updates']>>([]);
+  const [loadingLogs, setLoadingLogs] = useState(false);
 
   // User Access Management state
   const [adminUsers, setAdminUsers] = useState<LguAdminUser[]>([]);
@@ -139,6 +147,59 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
   }, [isSignedIn, user?.primaryEmailAddress?.emailAddress]);
 
   const isSuperAdmin = access?.role === 'super_admin';
+  const canViewTicketAudit = Boolean(
+    selected &&
+      access?.allowed &&
+      (access.role === 'super_admin' ||
+        (access.role === 'lgu_admin' && access.lguId === selected.lgu_id))
+  );
+
+  // Fetch private per-ticket audit logs ONLY for super_admin or concerned lgu_admin
+  useEffect(() => {
+    if (!canViewTicketAudit || !selected) {
+      setAuditLogs([]);
+      return;
+    }
+    let cancelled = false;
+    setLoadingLogs(true);
+    getToken()
+      .then((token) => fetchTicketAuditLogs(selected, token))
+      .then((logs) => {
+        if (!cancelled) setAuditLogs(logs);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingLogs(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selected?.id, selected?.updated_at, canViewTicketAudit]);
+
+  const handleUploadResolutionProof = async (file: File | undefined) => {
+    if (!file || !selected) return;
+    setProofError(null);
+    setUploadingProof(true);
+    try {
+      const optimized = await optimizeImageForR2(file);
+      const token = await getToken();
+      const actorName =
+        user?.fullName || user?.primaryEmailAddress?.emailAddress || activeLgu.office_name || `${activeLgu.name} Admin Rep`;
+      const { updatedReport } = await uploadResolutionPhoto(
+        selected,
+        optimized.file,
+        optimized.previewUrl,
+        optimized.optimizedBytes,
+        optimized.mimeType,
+        actorName,
+        token
+      );
+      onUpdated(updatedReport);
+    } catch (err) {
+      setProofError(err instanceof Error ? err.message : 'Failed to upload resolution photo.');
+    } finally {
+      setUploadingProof(false);
+    }
+  };
 
   useEffect(() => {
     const first = lguReports[0] ?? null;
@@ -864,25 +925,34 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
                             Photo Evidence ({selected.photos.length})
                           </div>
                           <div className="grid grid-cols-3 gap-2.5">
-                            {selected.photos.map((p) => (
-                              <button
-                                key={p.id}
-                                type="button"
-                                onClick={() =>
-                                  setLightboxUrl({
-                                    url: p.url,
-                                    label: `${p.slot} · ${formatBytes(p.size_bytes)}`,
-                                  })
-                                }
-                                className="press relative aspect-square rounded-xl overflow-hidden border border-[#15171A]/10 bg-[#F0EEE8] cursor-zoom-in text-left"
-                              >
-                                <img src={p.url} alt={p.slot} className="w-full h-full object-cover" />
-                                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent px-1.5 py-1 text-[10px] text-white flex justify-between">
-                                  <span className="capitalize">{p.slot}</span>
-                                  <span className="tabular">{formatBytes(p.size_bytes)}</span>
-                                </div>
-                              </button>
-                            ))}
+                            {selected.photos.map((p) => {
+                              const isAfter = p.slot === 'followup';
+                              return (
+                                <button
+                                  key={p.id}
+                                  type="button"
+                                  onClick={() =>
+                                    setLightboxUrl({
+                                      url: p.url,
+                                      label: `${isAfter ? 'After (Resolution Proof)' : `Before · ${p.slot}`} · ${formatBytes(p.size_bytes)}`,
+                                    })
+                                  }
+                                  className={`press relative aspect-square rounded-xl overflow-hidden bg-[#F0EEE8] cursor-zoom-in text-left ${
+                                    isAfter ? 'border-2 border-[#16A34A]/60' : 'border border-[#15171A]/10'
+                                  }`}
+                                >
+                                  <img src={p.url} alt={p.slot} className="w-full h-full object-cover" />
+                                  <div
+                                    className={`absolute inset-x-0 bottom-0 bg-gradient-to-t to-transparent px-1.5 py-1 text-[10px] text-white flex justify-between ${
+                                      isAfter ? 'from-[#166534]/85' : 'from-black/75'
+                                    }`}
+                                  >
+                                    <span className="capitalize">{isAfter ? 'After' : p.slot}</span>
+                                    <span className="tabular">{formatBytes(p.size_bytes)}</span>
+                                  </div>
+                                </button>
+                              );
+                            })}
                           </div>
                         </div>
                       )}
@@ -925,6 +995,29 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
                           >
                             {saving ? 'Saving...' : 'Publish Official Update'}
                           </button>
+
+                          <label
+                            className={`press inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#DCFCE7] hover:bg-[#BBF7D0] text-[#166534] border border-[#16A34A]/25 text-[13.5px] font-semibold cursor-pointer ${
+                              uploadingProof ? 'opacity-60 pointer-events-none' : ''
+                            }`}
+                          >
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              onChange={(e) => {
+                                handleUploadResolutionProof(e.target.files?.[0]);
+                                e.target.value = '';
+                              }}
+                            />
+                            {uploadingProof ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                              <Camera className="w-3.5 h-3.5" />
+                            )}
+                            <span>{uploadingProof ? 'Uploading...' : 'Upload "After" Proof'}</span>
+                          </label>
+
                           {tab === 'archive' && (
                             <button
                               type="button"
@@ -936,7 +1029,47 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
                             </button>
                           )}
                         </div>
+                        {proofError && (
+                          <div className="rounded-xl bg-[#FEE2E2] border border-[#C81E28]/25 text-[#991B1B] px-3 py-2 text-[12.5px]">
+                            {proofError}
+                          </div>
+                        )}
                       </div>
+
+                      {/* Private Ticket Audit Log — STRICTLY visible inside ticket details to super_admin & concerned lgu_admin ONLY */}
+                      {canViewTicketAudit && (
+                        <div className="bg-white rounded-2xl border border-[#15171A]/10 p-4 space-y-3">
+                          <div className="flex items-center justify-between gap-2">
+                            <h4 className="text-[13px] font-semibold text-[#15171A] inline-flex items-center gap-1.5">
+                              <History className="w-4 h-4 text-[#B45309]" />
+                              Ticket Audit Log
+                            </h4>
+                            <span className="text-[10.5px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#FEF3C7] text-[#B45309]">
+                              Admins Only
+                            </span>
+                          </div>
+                          {loadingLogs ? (
+                            <div className="text-[12.5px] text-[#5F5C55] inline-flex items-center gap-1.5">
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" /> Loading logs...
+                            </div>
+                          ) : auditLogs.length === 0 ? (
+                            <p className="text-[12.5px] text-[#5F5C55]">No audit events recorded for this ticket yet.</p>
+                          ) : (
+                            <div className="space-y-2.5 border-l-2 border-[#15171A]/12 pl-3 ml-1">
+                              {auditLogs.map((log) => (
+                                <div key={log.id} className="relative text-[12.5px]">
+                                  <span className="absolute -left-[17px] top-1.5 w-2 h-2 rounded-full bg-[#D97706] border border-white" />
+                                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-[#5F5C55]">
+                                    <span className="font-semibold text-[#15171A]">{log.actor_label}</span>
+                                    <span>{formatRelativeTime(log.created_at, lang)}</span>
+                                  </div>
+                                  <p className="text-[#15171A]/85 mt-0.5 leading-snug">{log.message}</p>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>

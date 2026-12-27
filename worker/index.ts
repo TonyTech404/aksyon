@@ -781,6 +781,112 @@ export default {
         return json({ ok: true });
       }
 
+      // GET /api/admin/reports/:id/audit (STRICT: super_admin or concerned lgu_admin ONLY)
+      const adminAuditMatch = pathname.match(/^\/api\/admin\/reports\/([^/]+)\/audit$/);
+      if (adminAuditMatch && request.method === 'GET') {
+        const admin = await authenticateClerkAdmin(request, env);
+        if (!admin) return json({ error: 'Unauthorized.' }, 401);
+        if (!admin.allowed || admin.role === 'dept_staff') {
+          return json({ error: 'Forbidden: Audit log is restricted to Super Admin and assigned LGU Admin.' }, 403);
+        }
+
+        const reportId = decodeURIComponent(adminAuditMatch[1]);
+        const target = await env.DB.prepare('SELECT id, lgu_id FROM reports WHERE id = ?')
+          .bind(reportId)
+          .first<{ id: string; lgu_id: string }>();
+        if (!target) return json({ error: 'Report not found.' }, 404);
+
+        if (admin.role !== 'super_admin' && admin.lguId !== target.lgu_id) {
+          return json({ error: 'Forbidden: You are not assigned to this LGU.' }, 403);
+        }
+
+        const logs = await env.DB.prepare(
+          `SELECT id, actor_type, actor_label, status, message, created_at
+           FROM report_updates
+           WHERE report_id = ?
+           ORDER BY created_at DESC`
+        )
+          .bind(reportId)
+          .all();
+
+        return json({ logs: logs.results });
+      }
+
+      // POST /api/admin/reports/:id/resolution-photo (official "After" proof, <= 250 KB R2 upload)
+      const resPhotoMatch = pathname.match(/^\/api\/admin\/reports\/([^/]+)\/resolution-photo$/);
+      if (resPhotoMatch && request.method === 'POST') {
+        const admin = await authenticateClerkAdmin(request, env);
+        if (!admin) return json({ error: 'Unauthorized.' }, 401);
+        if (!admin.allowed) return json({ error: 'Forbidden: Your email is not allowlisted.' }, 403);
+
+        const reportId = decodeURIComponent(resPhotoMatch[1]);
+        const target = await env.DB.prepare('SELECT id, lgu_id FROM reports WHERE id = ?')
+          .bind(reportId)
+          .first<{ id: string; lgu_id: string }>();
+        if (!target) return json({ error: 'Report not found.' }, 404);
+
+        if (admin.role !== 'super_admin' && admin.lguId !== target.lgu_id) {
+          return json({ error: 'Forbidden: You are not assigned to this LGU.' }, 403);
+        }
+
+        const formData = await request.formData();
+        const rawFile = formData.get('file') as unknown;
+        if (
+          !rawFile ||
+          typeof rawFile !== 'object' ||
+          !('arrayBuffer' in rawFile) ||
+          !('size' in rawFile) ||
+          !('type' in rawFile)
+        ) {
+          return json({ error: 'Missing image file.' }, 400);
+        }
+        const file = rawFile as { type: string; size: number; arrayBuffer: () => Promise<ArrayBuffer> };
+
+        if (!['image/webp', 'image/jpeg'].includes(file.type)) {
+          return json({ error: 'Only optimized WebP or JPEG images are accepted.' }, 415);
+        }
+        if (file.size === 0 || file.size > maxImageBytes) {
+          return json({ error: `Image exceeds max size of ${Math.round(maxImageBytes / 1000)} KB.` }, 413);
+        }
+
+        const ext = file.type === 'image/webp' ? 'webp' : 'jpg';
+        const r2Key = `reports/${reportId}/resolution-${Date.now()}.${ext}`;
+        await env.PHOTOS.put(r2Key, await file.arrayBuffer(), {
+          httpMetadata: { contentType: file.type, cacheControl: 'public, max-age=31536000, immutable' },
+        });
+
+        const photoId = `ph-${crypto.randomUUID().slice(0, 8)}`;
+        const actor = admin.fullName || admin.email || 'Verified LGU Admin';
+
+        await env.DB.batch([
+          env.DB.prepare(
+            `INSERT INTO report_photos (id, report_id, r2_key, slot, mime_type, size_bytes)
+             VALUES (?, ?, ?, 'followup', ?, ?)`
+          ).bind(photoId, reportId, r2Key, file.type, file.size),
+          env.DB.prepare(
+            `INSERT INTO report_updates (id, report_id, actor_type, actor_label, status, message)
+             VALUES (?, ?, 'lgu_admin', ?, 'resolved', ?)`
+          ).bind(
+            `upd-${crypto.randomUUID().slice(0, 8)}`,
+            reportId,
+            actor,
+            `Uploaded official resolution ("After") photo proof (${Math.round(file.size / 1024)} KB).`
+          ),
+        ]);
+
+        return json(
+          {
+            id: photoId,
+            r2_key: r2Key,
+            slot: 'followup',
+            mime_type: file.type,
+            size_bytes: file.size,
+            url: `/api/photos/${encodeURIComponent(r2Key)}`,
+          },
+          201
+        );
+      }
+
       // PATCH /api/admin/reports/:id (allowlisted admin + LGU scoping strictly enforced)
       const adminUpdateMatch = pathname.match(/^\/api\/admin\/reports\/([^/]+)$/);
       if (adminUpdateMatch && request.method === 'PATCH') {

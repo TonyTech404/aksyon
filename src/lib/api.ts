@@ -487,6 +487,107 @@ export async function removeAdminUser(id: string, authToken?: string | null): Pr
   saveLocalAdmins(loadLocalAdmins().filter((u) => u.id !== id));
 }
 
+export async function fetchTicketAuditLogs(
+  report: CivicReport,
+  authToken?: string | null
+): Promise<NonNullable<CivicReport['updates']>> {
+  try {
+    const headers: Record<string, string> = {};
+    if (authToken) headers.Authorization = `Bearer ${authToken}`;
+    const res = await fetch(`/api/admin/reports/${report.id}/audit`, { headers });
+    if (res.ok) {
+      const data = (await res.json()) as { logs?: CivicReport['updates'] };
+      if (data.logs) return data.logs;
+    } else if (res.status === 403 || res.status === 401) {
+      return [];
+    }
+  } catch {
+    // local fallback when Worker isn't running
+  }
+  return [...(report.updates || [])].sort(
+    (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+  );
+}
+
+export async function uploadResolutionPhoto(
+  report: CivicReport,
+  file: File,
+  previewUrl: string,
+  sizeBytes: number,
+  mimeType: string,
+  actorLabel: string,
+  authToken?: string | null
+): Promise<{ photo: CivicReport['photos'][number]; updatedReport: CivicReport }> {
+  try {
+    const fd = new FormData();
+    fd.append('file', file);
+    const headers: Record<string, string> = {};
+    if (authToken) headers.Authorization = `Bearer ${authToken}`;
+    const res = await fetch(`/api/admin/reports/${report.id}/resolution-photo`, {
+      method: 'POST',
+      headers,
+      body: fd,
+    });
+    if (res.ok) {
+      const photo = (await res.json()) as CivicReport['photos'][number];
+      const now = new Date().toISOString();
+      const updatedReport: CivicReport = {
+        ...report,
+        photos: [...report.photos, photo],
+        updated_at: now,
+        updates: [
+          ...(report.updates || []),
+          {
+            id: `upd-${Date.now().toString(36)}`,
+            actor_type: 'lgu_admin',
+            actor_label: actorLabel,
+            status: report.official_status,
+            message: `Uploaded official resolution ("After") photo proof (${Math.round(sizeBytes / 1024)} KB).`,
+            created_at: now,
+          },
+        ],
+      };
+      return { photo, updatedReport };
+    } else if (res.status !== 404 && res.status !== 502) {
+      const errData = (await res.json().catch(() => ({}))) as { error?: string };
+      if (errData.error) throw new Error(errData.error);
+    }
+  } catch (err) {
+    if (err instanceof Error && !err.message.includes('fetch')) {
+      throw err;
+    }
+  }
+
+  // Local fallback
+  const now = new Date().toISOString();
+  const photo: CivicReport['photos'][number] = {
+    id: `ph-res-${Date.now().toString(36)}`,
+    slot: 'followup',
+    url: previewUrl,
+    mime_type: mimeType,
+    size_bytes: sizeBytes,
+  };
+  const updatedReport: CivicReport = {
+    ...report,
+    photos: [...report.photos, photo],
+    updated_at: now,
+    updates: [
+      ...(report.updates || []),
+      {
+        id: `upd-${Date.now().toString(36)}`,
+        actor_type: 'lgu_admin',
+        actor_label: actorLabel,
+        status: report.official_status,
+        message: `Uploaded official resolution ("After") photo proof (${Math.round(sizeBytes / 1024)} KB).`,
+        created_at: now,
+      },
+    ],
+  };
+  const list = loadLocalReports().map((r) => (r.id === report.id ? updatedReport : r));
+  saveLocalReports(list);
+  return { photo, updatedReport };
+}
+
 export async function adminUpdateReport(
   report: CivicReport,
   officialStatus: OfficialStatus,
