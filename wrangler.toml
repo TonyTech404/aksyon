@@ -13,7 +13,7 @@ run_worker_first = ["/api/*"]
 [[d1_databases]]
 binding = "DB"
 database_name = "aksyon-lgu-db"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "136894a1-07d4-40b6-a141-1fea8093f914"
 migrations_dir = "migrations"
 
 # Cloudflare R2 Bucket for optimized report photos (max 250 KB/image)
