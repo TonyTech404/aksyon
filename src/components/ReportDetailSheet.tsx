@@ -40,7 +40,8 @@ export const ReportDetailSheet: React.FC<ReportDetailSheetProps> = ({
   const totalVotes = report.poll_fixed + report.poll_open + report.poll_worse;
 
   const handleShare = async () => {
-    const text = `${report.title} (${report.ref_code}) — ${report.barangay}, ${report.lgu_name}`;
+    const shareUrl = `${window.location.origin}/reports/${report.ref_code}`;
+    const text = `${report.title} (${report.ref_code}) — ${report.barangay}, ${report.lgu_name}\n${shareUrl}`;
     try {
       if (navigator.clipboard) await navigator.clipboard.writeText(text);
       setCopied(true);

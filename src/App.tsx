@@ -19,8 +19,9 @@ import { ProgressModal } from './components/ProgressModal';
 import { WelcomeOverlay } from './components/WelcomeOverlay';
 
 export default function App() {
+  const initialPath = typeof window !== 'undefined' ? window.location.pathname : '/';
   const [lang, setLang] = useState<Lang>('tl');
-  const [showWelcome, setShowWelcome] = useState(true);
+  const [showWelcome, setShowWelcome] = useState(initialPath === '/' || initialPath === '');
   const [lgus, setLgus] = useState<Lgu[]>(SEED_LGUS);
   const [activeLgu, setActiveLgu] = useState<Lgu>(SEED_LGUS[0]);
   const [reports, setReports] = useState<CivicReport[]>([]);
@@ -30,23 +31,107 @@ export default function App() {
   const [statusFilter, setStatusFilter] = useState<'all' | 'open' | 'in_progress' | 'resolved'>('all');
   const [mobileShowMap, setMobileShowMap] = useState(false);
 
-  const [wizardOpen, setWizardOpen] = useState(false);
+  const [wizardOpen, setWizardOpen] = useState(initialPath === '/report');
   const [pickerOpen, setPickerOpen] = useState(false);
   const [myReportsOpen, setMyReportsOpen] = useState(false);
-  const [adminOpen, setAdminOpen] = useState(false);
-  const [progressOpen, setProgressOpen] = useState(false);
+  const [adminOpen, setAdminOpen] = useState(initialPath === '/admin');
+  const [progressOpen, setProgressOpen] = useState(initialPath === '/progress');
   const [pickedCoords, setPickedCoords] = useState<{ lat: number; lng: number }>({
     lat: SEED_LGUS[0].center_lat,
     lng: SEED_LGUS[0].center_lng,
   });
 
+  // Helper to update clean browser URL without full reload
+  const pushUrl = (path: string, replace = false) => {
+    if (typeof window === 'undefined' || window.location.pathname === path) return;
+    if (replace) window.history.replaceState({}, '', path);
+    else window.history.pushState({}, '', path);
+  };
+
+  // Restore exact route state from clean URL path
+  const applyRouteFromPath = (path: string, lguList: Lgu[], reportList: CivicReport[]) => {
+    const clean = path.replace(/\/+$/, '') || '/';
+
+    if (clean === '/') {
+      setShowWelcome(true);
+      setSelectedReportId(null);
+      setAdminOpen(false);
+      setWizardOpen(false);
+      setProgressOpen(false);
+      return;
+    }
+
+    if (clean === '/admin') {
+      setShowWelcome(false);
+      setAdminOpen(true);
+      setWizardOpen(false);
+      setProgressOpen(false);
+      return;
+    }
+
+    if (clean === '/report') {
+      setShowWelcome(false);
+      setWizardOpen(true);
+      setAdminOpen(false);
+      setProgressOpen(false);
+      return;
+    }
+
+    if (clean === '/progress') {
+      setShowWelcome(false);
+      setProgressOpen(true);
+      setAdminOpen(false);
+      setWizardOpen(false);
+      return;
+    }
+
+    const reportMatch = clean.match(/^\/reports\/([^/]+)$/i);
+    if (reportMatch) {
+      const code = decodeURIComponent(reportMatch[1]).toUpperCase();
+      const found = reportList.find((r) => r.ref_code.toUpperCase() === code || r.id === reportMatch[1]);
+      if (found) {
+        const owning = lguList.find((l) => l.id === found.lgu_id);
+        if (owning) setActiveLgu(owning);
+        setSelectedReportId(found.id);
+        setShowWelcome(false);
+        setMobileShowMap(false);
+      } else {
+        setShowWelcome(false);
+      }
+      return;
+    }
+
+    const lguMatch = clean.match(/^\/lgu\/([^/]+)$/i);
+    if (lguMatch) {
+      const slug = decodeURIComponent(lguMatch[1]).toLowerCase();
+      const found = lguList.find(
+        (l) => l.id.toLowerCase() === slug || l.name.toLowerCase().replace(/\s+/g, '-') === slug
+      );
+      if (found) {
+        setActiveLgu(found);
+        setPickedCoords({ lat: found.center_lat, lng: found.center_lng });
+      }
+      setSelectedReportId(null);
+      setShowWelcome(false);
+    }
+  };
+
   useEffect(() => {
-    fetchLgus().then((data) => {
-      setLgus(data);
-      if (data.length > 0) setActiveLgu(data[0]);
+    Promise.all([fetchLgus(), fetchReports()]).then(([lguData, reportData]) => {
+      setLgus(lguData);
+      setReports(reportData);
+      if (lguData.length > 0 && initialPath === '/') {
+        setActiveLgu(lguData[0]);
+      }
+      applyRouteFromPath(window.location.pathname, lguData, reportData);
     });
-    fetchReports().then(setReports);
   }, []);
+
+  useEffect(() => {
+    const onPopState = () => applyRouteFromPath(window.location.pathname, lgus, reports);
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [lgus, reports]);
 
   const lguReports = useMemo(
     () => reports.filter((r) => r.lgu_id === activeLgu.id),
@@ -73,14 +158,41 @@ export default function App() {
     [reports, selectedReportId]
   );
 
+  // Sync dynamic SEO document title & meta description to active view
+  useEffect(() => {
+    let title = 'AksyonLGU — Philippine Civic Issue Reporting Portal';
+    let desc =
+      'Anonymous, map-first civic issue reporting portal for cities and municipalities across the Philippines.';
+
+    if (adminOpen) {
+      title = 'Admin Console | AksyonLGU';
+    } else if (wizardOpen) {
+      title = 'Submit Anonymous Report | AksyonLGU';
+    } else if (progressOpen) {
+      title = 'Nationwide Progress | AksyonLGU';
+    } else if (selectedReport) {
+      title = `${selectedReport.ref_code} — ${selectedReport.title} | AksyonLGU`;
+      desc = `${selectedReport.barangay}, ${selectedReport.lgu_name}: ${selectedReport.description}`.slice(0, 155);
+    } else if (!showWelcome) {
+      title = `${activeLgu.name} Civic Reports | AksyonLGU`;
+      desc = `Track and report potholes, garbage, streetlights, and drainage issues in ${activeLgu.name}, ${activeLgu.province}.`;
+    }
+
+    document.title = title;
+    const metaDesc = document.querySelector('meta[name="description"]');
+    if (metaDesc) metaDesc.setAttribute('content', desc);
+  }, [showWelcome, activeLgu.name, activeLgu.province, selectedReport, adminOpen, wizardOpen, progressOpen]);
+
   const handleUseLocation = () => {
     setShowWelcome(false);
+    pushUrl(`/lgu/${activeLgu.id}`);
     if (!navigator.geolocation) return;
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const nearest = findNearestLgu(pos.coords.latitude, pos.coords.longitude, lgus);
         setActiveLgu(nearest);
         setPickedCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        pushUrl(`/lgu/${nearest.id}`, true);
       },
       () => {},
       { timeout: 6000 }
@@ -92,6 +204,7 @@ export default function App() {
     setSelectedReportId(null);
     setPickedCoords({ lat: lgu.center_lat, lng: lgu.center_lng });
     setShowWelcome(false);
+    pushUrl(`/lgu/${lgu.id}`);
   };
 
   const handleUpvote = async (report: CivicReport, e?: React.MouseEvent) => {
@@ -129,6 +242,7 @@ export default function App() {
     setSelectedReportId(created.id);
     setShowWelcome(false);
     setMobileShowMap(false);
+    pushUrl(`/reports/${created.ref_code}`);
   };
 
   const handleAdminUpdated = (updated: CivicReport) => {
@@ -152,6 +266,7 @@ export default function App() {
           setSelectedReportId(report.id);
           setShowWelcome(false);
           setMobileShowMap(false);
+          pushUrl(`/reports/${report.ref_code}`);
         }}
         pickMode={wizardOpen}
         pickedCoords={pickedCoords}
@@ -176,10 +291,14 @@ export default function App() {
             lang={lang}
             onToggleLang={() => setLang((prev) => (prev === 'tl' ? 'en' : 'tl'))}
             onOpenMyReports={() => setMyReportsOpen(true)}
-            onOpenAdmin={() => setAdminOpen(true)}
+            onOpenAdmin={() => {
+              setAdminOpen(true);
+              pushUrl('/admin');
+            }}
             onOpenWizard={() => {
               setPickedCoords({ lat: activeLgu.center_lat, lng: activeLgu.center_lng });
               setWizardOpen(true);
+              pushUrl('/report');
             }}
             savedCount={getSavedReportRefs().length}
           />
@@ -207,7 +326,10 @@ export default function App() {
               <ReportDetailSheet
                 report={selectedReport}
                 lang={lang}
-                onBack={() => setSelectedReportId(null)}
+                onBack={() => {
+                  setSelectedReportId(null);
+                  pushUrl(`/lgu/${activeLgu.id}`);
+                }}
                 onUpvote={(r) => handleUpvote(r)}
                 onVotePoll={handlePollVote}
               />
@@ -310,7 +432,10 @@ export default function App() {
                     reports={filteredReports}
                     lang={lang}
                     selectedId={selectedReportId}
-                    onSelect={(r) => setSelectedReportId(r.id)}
+                    onSelect={(r) => {
+                      setSelectedReportId(r.id);
+                      pushUrl(`/reports/${r.ref_code}`);
+                    }}
                     onUpvote={handleUpvote}
                   />
 
@@ -328,7 +453,10 @@ export default function App() {
           lgu={activeLgu}
           lgus={lgus}
           pickedCoords={pickedCoords}
-          onClose={() => setWizardOpen(false)}
+          onClose={() => {
+            setWizardOpen(false);
+            if (!selectedReportId) pushUrl(showWelcome ? '/' : `/lgu/${activeLgu.id}`);
+          }}
           onCreated={handleReportCreated}
         />
       )}
@@ -353,6 +481,7 @@ export default function App() {
             setSelectedReportId(r.id);
             setShowWelcome(false);
             setMobileShowMap(false);
+            pushUrl(`/reports/${r.ref_code}`);
           }}
         />
       )}
@@ -363,7 +492,10 @@ export default function App() {
           lgu={activeLgu}
           lgus={lgus}
           reports={reports}
-          onClose={() => setAdminOpen(false)}
+          onClose={() => {
+            setAdminOpen(false);
+            pushUrl(showWelcome ? '/' : selectedReport ? `/reports/${selectedReport.ref_code}` : `/lgu/${activeLgu.id}`);
+          }}
           onUpdated={handleAdminUpdated}
         />
       )}
@@ -372,7 +504,10 @@ export default function App() {
         <ProgressModal
           lgus={lgus}
           reports={reports}
-          onClose={() => setProgressOpen(false)}
+          onClose={() => {
+            setProgressOpen(false);
+            pushUrl(showWelcome ? '/' : `/lgu/${activeLgu.id}`);
+          }}
           onSelectLgu={handleSelectLgu}
         />
       )}
