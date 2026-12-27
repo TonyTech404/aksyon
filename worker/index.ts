@@ -458,17 +458,17 @@ export default {
           return json({ error: 'Submission was too fast. Please review your report and try again.' }, 400);
         }
 
-        // 3. Strict 2 reports/hour rate limit (per hashed IP AND per device token)
+        // 3. CGNAT-friendly rate limit: 3 reports/hour per device token, 15/hour per hashed IP
         const hourBucket = new Date().toISOString().slice(0, 13);
         const [ipAllowed, devAllowed] = await Promise.all([
-          checkRateLimit(env.DB, `submit:ip:${ipHash}:${hourBucket}`, 2, 3600),
+          checkRateLimit(env.DB, `submit:ip:${ipHash}:${hourBucket}`, 15, 3600),
           deviceToken !== 'anonymous'
-            ? checkRateLimit(env.DB, `submit:dev:${deviceHash}:${hourBucket}`, 2, 3600)
+            ? checkRateLimit(env.DB, `submit:dev:${deviceHash}:${hourBucket}`, 3, 3600)
             : Promise.resolve(true),
         ]);
         if (!ipAllowed || !devAllowed) {
           return json(
-            { error: 'Limit reached: you can submit up to 2 reports per hour. Please try again later.' },
+            { error: 'Limit reached: you can submit up to 3 reports per hour. Please try again later.' },
             429
           );
         }
