@@ -53,6 +53,8 @@ export const ReportWizardModal: React.FC<ReportWizardModalProps> = ({
   const [liveCoords, setLiveCoords] = useState(pickedCoords);
   const [geocoding, setGeocoding] = useState(false);
   const [autofillNote, setAutofillNote] = useState<string | null>(null);
+  const [honeypot, setHoneypot] = useState('');
+  const [step2OpenedAt, setStep2OpenedAt] = useState<number>(() => Date.now());
 
   const activeLgu = lgus.find((l) => l.id === selectedLguId) || initialLgu;
 
@@ -176,6 +178,8 @@ export const ReportWizardModal: React.FC<ReportWizardModalProps> = ({
         lat,
         lng,
         dateSeen,
+        website: honeypot,
+        elapsedMs: Date.now() - step2OpenedAt,
         photos: photoList,
       });
       setCreatedReport(report);
@@ -232,6 +236,7 @@ export const ReportWizardModal: React.FC<ReportWizardModalProps> = ({
                     type="button"
                     onClick={() => {
                       setCategoryId(cat.id);
+                      setStep2OpenedAt(Date.now());
                       setStep(2);
                     }}
                     className={`press text-left p-3.5 rounded-2xl border transition-all flex items-start gap-3 cursor-pointer ${
@@ -262,6 +267,17 @@ export const ReportWizardModal: React.FC<ReportWizardModalProps> = ({
 
           {step === 2 && (
             <form id="aksyon-report-form" onSubmit={handleSubmit} className="space-y-4">
+              {/* Hidden honeypot field — invisible to humans, catches automated bots */}
+              <input
+                type="text"
+                name="website"
+                tabIndex={-1}
+                autoComplete="off"
+                value={honeypot}
+                onChange={(e) => setHoneypot(e.target.value)}
+                aria-hidden="true"
+                className="sr-only"
+              />
               <div className="flex items-center justify-between bg-white rounded-xl border border-[#15171A]/10 px-3 py-2">
                 <div className="flex items-center gap-2 text-[14px] font-semibold text-[#15171A]">
                   <CategoryIcon id={categoryId} className="w-4 h-4 text-[#C81E28]" />

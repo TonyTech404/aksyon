@@ -431,13 +431,8 @@ export default {
         });
       }
 
-      // POST /api/reports (anonymous creation + Turnstile + rate limit)
+      // POST /api/reports (anonymous creation + invisible anti-spam: 2/hr limit + honeypot + fill timer + burst dedup)
       if (pathname === '/api/reports' && request.method === 'POST') {
-        const allowed = await checkRateLimit(env.DB, `submit:${ipHash}:${new Date().toISOString().slice(0, 13)}`, 8, 3600);
-        if (!allowed) {
-          return json({ error: 'Rate limit exceeded. Please wait before submitting another report.' }, 429);
-        }
-
         const body = (await request.json()) as {
           lguId: string;
           barangay: string;
@@ -449,7 +444,34 @@ export default {
           lng: number;
           dateSeen: string;
           turnstileToken?: string;
+          website?: string;      // Honeypot field — humans leave empty
+          elapsedMs?: number;    // Client time spent on Step 2
         };
+
+        // 1. Honeypot trap: silently drop bot submissions without touching D1
+        if (body.website && body.website.trim().length > 0) {
+          return json({ id: 'dropped', ref_code: 'AKL-00-0000', official_status: 'submitted' }, 201);
+        }
+
+        // 2. Minimum fill-time check (3 seconds)
+        if (typeof body.elapsedMs === 'number' && body.elapsedMs < 3000) {
+          return json({ error: 'Submission was too fast. Please review your report and try again.' }, 400);
+        }
+
+        // 3. Strict 2 reports/hour rate limit (per hashed IP AND per device token)
+        const hourBucket = new Date().toISOString().slice(0, 13);
+        const [ipAllowed, devAllowed] = await Promise.all([
+          checkRateLimit(env.DB, `submit:ip:${ipHash}:${hourBucket}`, 2, 3600),
+          deviceToken !== 'anonymous'
+            ? checkRateLimit(env.DB, `submit:dev:${deviceHash}:${hourBucket}`, 2, 3600)
+            : Promise.resolve(true),
+        ]);
+        if (!ipAllowed || !devAllowed) {
+          return json(
+            { error: 'Limit reached: you can submit up to 2 reports per hour. Please try again later.' },
+            429
+          );
+        }
 
         const human = await verifyTurnstile(env, body.turnstileToken, clientIp);
         if (!human) {
@@ -458,6 +480,24 @@ export default {
 
         if (!body.lguId || !body.categoryId || !body.title?.trim() || !body.barangay?.trim()) {
           return json({ error: 'Missing required fields.' }, 400);
+        }
+
+        // 4. 24-hour exact duplicate burst guard
+        const dupBurst = await env.DB.prepare(
+          `SELECT ref_code FROM reports
+           WHERE reporter_token_hash = ?
+             AND category_id = ?
+             AND LOWER(title) = LOWER(?)
+             AND created_at >= strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '-24 hours')
+           LIMIT 1`
+        )
+          .bind(deviceHash, body.categoryId, body.title.trim())
+          .first<{ ref_code: string }>();
+        if (dupBurst) {
+          return json(
+            { error: `Duplicate report detected. You already submitted this as ${dupBurst.ref_code}.` },
+            409
+          );
         }
 
         const lgu = await env.DB.prepare('SELECT id, name, admin_status, office_name FROM lgus WHERE id = ?')

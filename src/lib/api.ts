@@ -86,6 +86,8 @@ export interface CreateReportInput {
   lat: number;
   lng: number;
   dateSeen: string;
+  website?: string;
+  elapsedMs?: number;
   photos: Array<{ slot: PhotoSlot; file: File; previewUrl: string; sizeBytes: number; mimeType: string }>;
 }
 
@@ -107,8 +109,15 @@ export async function createReport(input: CreateReportInput): Promise<CivicRepor
         lat: input.lat,
         lng: input.lng,
         dateSeen: input.dateSeen,
+        website: input.website,
+        elapsedMs: input.elapsedMs,
       }),
     });
+
+    if (res.status === 429 || res.status === 409 || res.status === 400 || res.status === 403) {
+      const errData = (await res.json().catch(() => ({}))) as { error?: string };
+      throw new Error(errData.error || 'Submission blocked by anti-spam protection.');
+    }
 
     if (res.ok) {
       const created = (await res.json()) as { id: string; ref_code: string; official_status: OfficialStatus };
@@ -150,7 +159,10 @@ export async function createReport(input: CreateReportInput): Promise<CivicRepor
         return data.report;
       }
     }
-  } catch {
+  } catch (err) {
+    if (err instanceof Error && !err.message.includes('fetch')) {
+      throw err;
+    }
     // Worker offline: persist seamlessly to local state
   }
 
