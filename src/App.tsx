@@ -128,6 +128,7 @@ export default function App() {
     if (targetLgu) setActiveLgu(targetLgu);
     setSelectedReportId(created.id);
     setShowWelcome(false);
+    setMobileShowMap(false);
   };
 
   const handleAdminUpdated = (updated: CivicReport) => {
@@ -351,6 +352,7 @@ export default function App() {
             if (owning) setActiveLgu(owning);
             setSelectedReportId(r.id);
             setShowWelcome(false);
+            setMobileShowMap(false);
           }}
         />
       )}
