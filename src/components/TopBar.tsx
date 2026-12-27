@@ -87,7 +87,8 @@ export const TopBar: React.FC<TopBarProps> = ({
           className="press flex items-center gap-1 px-3 sm:px-4 py-2 rounded-full bg-[#C81E28] hover:bg-[#A91620] text-white text-[13px] sm:text-[14px] font-semibold shadow-[0_6px_18px_rgba(200,30,40,0.28)] cursor-pointer whitespace-nowrap"
         >
           <Plus className="w-4 h-4 stroke-[2.5] shrink-0" />
-          <span>{t(lang, 'reportIssue')}</span>
+          <span className="hidden sm:inline">{t(lang, 'reportIssue')}</span>
+          <span className="sm:hidden">Report</span>
         </button>
       </div>
     </header>
