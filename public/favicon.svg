@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <!-- Deep charcoal rounded-square base matching AksyonLGU brand -->
+  <rect width="64" height="64" rx="16" fill="#15171A"/>
+  <!-- Subtle warm crimson glow ring -->
+  <circle cx="32" cy="27" r="18" fill="#C81E28" fill-opacity="0.22"/>
+  <!-- Bold signal-crimson map pin silhouette -->
+  <path
+    d="M32 10C22.059 10 14 17.835 14 27.5C14 39.25 29.02 51.85 30.88 53.36C31.54 53.89 32.46 53.89 33.12 53.36C34.98 51.85 50 39.25 50 27.5C50 17.835 41.941 10 32 10Z"
+    fill="#C81E28"
+  />
+  <!-- Inner warm parchment badge -->
+  <circle cx="32" cy="27" r="9.5" fill="#F6F5F1"/>
+  <!-- Action checkmark in deep charcoal + golden dot accent -->
+  <path
+    d="M27.6 27.3L30.7 30.4L36.8 24.1"
+    stroke="#15171A"
+    stroke-width="3.2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <!-- Subtle Philippine gold spark dot -->
+  <circle cx="48" cy="14" r="3.5" fill="#F59E0B"/>
+</svg>
