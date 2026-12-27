@@ -197,7 +197,7 @@ export default function App() {
               left-0 right-0 bottom-0 h-[66dvh] rounded-t-[24px] px-4 pt-2.5 pb-[env(safe-area-inset-bottom)]
               md:top-[76px] md:left-7 md:bottom-7 md:right-auto md:w-[432px] md:h-auto md:rounded-[26px] md:p-4
               flex flex-col
-              ${mobileShowMap ? 'translate-y-[calc(100%-148px)] md:translate-y-0' : 'translate-y-0'}
+              ${mobileShowMap ? 'translate-y-full md:translate-y-0' : 'translate-y-0'}
             `}
           >
             {/* Subtle mobile grab handle */}
