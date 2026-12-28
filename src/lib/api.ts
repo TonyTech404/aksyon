@@ -301,6 +301,16 @@ export interface LguAdminUser {
   created_at: string;
 }
 
+// Local copies are only for dev without a Worker. On the live site a failed save has to show an error.
+function canUseLocalCopy(res: Response | null): boolean {
+  return import.meta.env.DEV && (!res || [404, 500, 502].includes(res.status));
+}
+
+async function saveError(res: Response | null): Promise<Error> {
+  const data = (await res?.json().catch(() => null)) as { error?: string } | null | undefined;
+  return new Error(data?.error || 'Not saved. Check your connection and try again.');
+}
+
 const LOCAL_ADMINS_KEY = 'aksyon_lgu_local_admins_v1';
 
 const SEED_LOCAL_ADMINS: LguAdminUser[] = [
@@ -436,44 +446,35 @@ export async function createAdminUser(
   },
   authToken?: string | null
 ): Promise<LguAdminUser> {
-  try {
-    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-    if (authToken) headers.Authorization = `Bearer ${authToken}`;
-    const res = await fetch('/api/admin/users', {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({
-        email: input.email,
-        password: input.password,
-        fullName: input.fullName,
-        lguId: input.lgu.id,
-        role: input.role,
-        clerkUserId: input.clerkUserId,
-      }),
-    });
-    if (res.ok) {
-      const created = (await res.json()) as { id: string; clerk_user_id?: string | null };
-      return {
-        id: created.id,
-        lgu_id: input.lgu.id,
-        lgu_name: input.lgu.name,
-        email: input.email.trim().toLowerCase(),
-        full_name: input.fullName.trim(),
-        role: input.role,
-        clerk_user_id: created.clerk_user_id ?? input.clerkUserId?.trim() ?? null,
-        verified_at: new Date().toISOString(),
-        created_at: new Date().toISOString(),
-      };
-    } else if (res.status !== 404 && res.status !== 502 && res.status !== 500) {
-      const errData = (await res.json().catch(() => ({}))) as { error?: string };
-      if (errData.error) throw new Error(errData.error);
-    }
-  } catch (err) {
-    if (err instanceof Error && !err.message.includes('fetch')) {
-      throw err;
-    }
-    // local fallback when Worker isn't running
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (authToken) headers.Authorization = `Bearer ${authToken}`;
+  const res = await fetch('/api/admin/users', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      email: input.email,
+      password: input.password,
+      fullName: input.fullName,
+      lguId: input.lgu.id,
+      role: input.role,
+      clerkUserId: input.clerkUserId,
+    }),
+  }).catch(() => null);
+  if (res?.ok) {
+    const created = (await res.json()) as { id: string; clerk_user_id?: string | null };
+    return {
+      id: created.id,
+      lgu_id: input.lgu.id,
+      lgu_name: input.lgu.name,
+      email: input.email.trim().toLowerCase(),
+      full_name: input.fullName.trim(),
+      role: input.role,
+      clerk_user_id: created.clerk_user_id ?? input.clerkUserId?.trim() ?? null,
+      verified_at: new Date().toISOString(),
+      created_at: new Date().toISOString(),
+    };
   }
+  if (!canUseLocalCopy(res)) throw await saveError(res);
 
   const now = new Date().toISOString();
   const entry: LguAdminUser = {
@@ -492,13 +493,10 @@ export async function createAdminUser(
 }
 
 export async function removeAdminUser(id: string, authToken?: string | null): Promise<void> {
-  try {
-    const headers: Record<string, string> = {};
-    if (authToken) headers.Authorization = `Bearer ${authToken}`;
-    await fetch(`/api/admin/users/${id}`, { method: 'DELETE', headers });
-  } catch {
-    // local fallback
-  }
+  const headers: Record<string, string> = {};
+  if (authToken) headers.Authorization = `Bearer ${authToken}`;
+  const res = await fetch(`/api/admin/users/${id}`, { method: 'DELETE', headers }).catch(() => null);
+  if (!res?.ok && !canUseLocalCopy(res)) throw await saveError(res);
   saveLocalAdmins(loadLocalAdmins().filter((u) => u.id !== id));
 }
 
@@ -533,45 +531,37 @@ export async function uploadResolutionPhoto(
   actorLabel: string,
   authToken?: string | null
 ): Promise<{ photo: CivicReport['photos'][number]; updatedReport: CivicReport }> {
-  try {
-    const fd = new FormData();
-    fd.append('file', file);
-    const headers: Record<string, string> = {};
-    if (authToken) headers.Authorization = `Bearer ${authToken}`;
-    const res = await fetch(`/api/admin/reports/${report.id}/resolution-photo`, {
-      method: 'POST',
-      headers,
-      body: fd,
-    });
-    if (res.ok) {
-      const photo = (await res.json()) as CivicReport['photos'][number];
-      const now = new Date().toISOString();
-      const updatedReport: CivicReport = {
-        ...report,
-        photos: [...report.photos, photo],
-        updated_at: now,
-        updates: [
-          ...(report.updates || []),
-          {
-            id: `upd-${Date.now().toString(36)}`,
-            actor_type: 'lgu_admin',
-            actor_label: actorLabel,
-            status: report.official_status,
-            message: `Uploaded official resolution ("After") photo proof (${Math.round(sizeBytes / 1024)} KB).`,
-            created_at: now,
-          },
-        ],
-      };
-      return { photo, updatedReport };
-    } else if (res.status !== 404 && res.status !== 502) {
-      const errData = (await res.json().catch(() => ({}))) as { error?: string };
-      if (errData.error) throw new Error(errData.error);
-    }
-  } catch (err) {
-    if (err instanceof Error && !err.message.includes('fetch')) {
-      throw err;
-    }
+  const fd = new FormData();
+  fd.append('file', file);
+  const headers: Record<string, string> = {};
+  if (authToken) headers.Authorization = `Bearer ${authToken}`;
+  const res = await fetch(`/api/admin/reports/${report.id}/resolution-photo`, {
+    method: 'POST',
+    headers,
+    body: fd,
+  }).catch(() => null);
+  if (res?.ok) {
+    const photo = (await res.json()) as CivicReport['photos'][number];
+    const now = new Date().toISOString();
+    const updatedReport: CivicReport = {
+      ...report,
+      photos: [...report.photos, photo],
+      updated_at: now,
+      updates: [
+        ...(report.updates || []),
+        {
+          id: `upd-${Date.now().toString(36)}`,
+          actor_type: 'lgu_admin',
+          actor_label: actorLabel,
+          status: report.official_status,
+          message: `Uploaded official resolution ("After") photo proof (${Math.round(sizeBytes / 1024)} KB).`,
+          created_at: now,
+        },
+      ],
+    };
+    return { photo, updatedReport };
   }
+  if (!canUseLocalCopy(res)) throw await saveError(res);
 
   // Local fallback
   const now = new Date().toISOString();
@@ -610,19 +600,14 @@ export async function adminUpdateReport(
   actorLabel: string,
   authToken?: string | null
 ): Promise<CivicReport> {
-  try {
-    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-    if (authToken) {
-      headers.Authorization = `Bearer ${authToken}`;
-    }
-    await fetch(`/api/admin/reports/${report.id}`, {
-      method: 'PATCH',
-      headers,
-      body: JSON.stringify({ officialStatus, officialNote, actorLabel }),
-    });
-  } catch {
-    // local fallback
-  }
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (authToken) headers.Authorization = `Bearer ${authToken}`;
+  const res = await fetch(`/api/admin/reports/${report.id}`, {
+    method: 'PATCH',
+    headers,
+    body: JSON.stringify({ officialStatus, officialNote, actorLabel }),
+  }).catch(() => null);
+  if (!res?.ok && !canUseLocalCopy(res)) throw await saveError(res);
 
   const now = new Date().toISOString();
   const updated: CivicReport = {
