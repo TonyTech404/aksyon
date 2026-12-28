@@ -391,7 +391,11 @@ export default {
       if (detailMatch && request.method === 'GET') {
         const key = decodeURIComponent(detailMatch[1]);
         const report = await env.DB.prepare(
-          `SELECT r.*, l.name AS lgu_name, l.province, l.region, l.admin_status AS lgu_admin_status, l.office_name
+          `SELECT r.id, r.ref_code, r.lgu_id, r.barangay, r.address_hint, r.category_id,
+                  r.title, r.description, r.lat, r.lng, r.date_seen, r.official_status,
+                  r.official_note, r.citizen_status, r.upvote_count, r.poll_fixed, r.poll_open,
+                  r.poll_worse, r.created_at, r.updated_at,
+                  l.name AS lgu_name, l.province, l.region, l.admin_status AS lgu_admin_status, l.office_name
            FROM reports r
            JOIN lgus l ON l.id = r.lgu_id
            WHERE r.id = ? OR UPPER(r.ref_code) = UPPER(?)`
@@ -514,8 +518,8 @@ export default {
           env.DB.prepare(
             `INSERT INTO reports (
               id, ref_code, lgu_id, barangay, address_hint, category_id, title, description,
-              lat, lng, date_seen, official_status, reporter_token_hash, ip_hash
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+              lat, lng, date_seen, official_status, reporter_token_hash
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
           ).bind(
             id,
             refCode,
@@ -529,8 +533,7 @@ export default {
             Number(body.lng),
             body.dateSeen || new Date().toISOString().slice(0, 10),
             initialStatus,
-            deviceHash,
-            ipHash
+            deviceHash
           ),
           env.DB.prepare(
             `INSERT INTO report_updates (id, report_id, actor_type, actor_label, status, message)
