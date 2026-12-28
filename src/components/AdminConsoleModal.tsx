@@ -100,6 +100,7 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
   const [statusDraft, setStatusDraft] = useState<OfficialStatus>(selected?.official_status ?? 'submitted');
   const [noteDraft, setNoteDraft] = useState(selected?.official_note ?? '');
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [lightboxUrl, setLightboxUrl] = useState<{ url: string; label: string } | null>(null);
   const [uploadingProof, setUploadingProof] = useState(false);
   const [proofError, setProofError] = useState<string | null>(null);
@@ -117,6 +118,7 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
   const [addingUser, setAddingUser] = useState(false);
   const [userError, setUserError] = useState<string | null>(null);
   const [userSuccess, setUserSuccess] = useState<string | null>(null);
+  const [removeError, setRemoveError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isSignedIn) {
@@ -207,6 +209,7 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
   useEffect(() => {
     setStatusDraft(selected?.official_status ?? 'submitted');
     setNoteDraft(selected?.official_note ?? '');
+    setSaveError(null);
     setProofError(null);
   }, [selected?.id]);
 
@@ -360,6 +363,7 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
 
   const handleReopen = async () => {
     if (!selected) return;
+    setSaveError(null);
     setSaving(true);
     try {
       const token = await getToken();
@@ -374,6 +378,8 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
       );
       onUpdated(updated);
       setMobileShowDetail(false);
+    } catch (err) {
+      setSaveError(err instanceof Error ? err.message : 'Not saved. Please try again.');
     } finally {
       setSaving(false);
     }
@@ -381,6 +387,7 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
 
   const handleSave = async () => {
     if (!selected) return;
+    setSaveError(null);
     setSaving(true);
     try {
       const token = await getToken();
@@ -390,6 +397,8 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
       onUpdated(updated);
       // The report moves to the other tab, so go back to the list on phones
       if (isArchivedStatus(statusDraft) !== (tab === 'archive')) setMobileShowDetail(false);
+    } catch (err) {
+      setSaveError(err instanceof Error ? err.message : 'Not saved. Please try again.');
     } finally {
       setSaving(false);
     }
@@ -430,10 +439,15 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
     }
   };
 
-  const handleRemoveUser = async (id: string) => {
-    const token = await getToken();
-    await removeAdminUser(id, token);
-    setAdminUsers((prev) => prev.filter((u) => u.id !== id));
+  const handleRemoveUser = async (adm: LguAdminUser) => {
+    setRemoveError(null);
+    try {
+      const token = await getToken();
+      await removeAdminUser(adm.id, token);
+      setAdminUsers((prev) => prev.filter((u) => u.id !== adm.id));
+    } catch (err) {
+      setRemoveError(err instanceof Error ? err.message : 'Not removed. Please try again.');
+    }
   };
 
   const handleExportCsv = () => {
@@ -1387,6 +1401,11 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
                             </button>
                           )}
                         </div>
+                        {saveError && (
+                          <div className="rounded-xl bg-[#FEE2E2] border border-[#C81E28]/25 text-[#991B1B] px-3 py-2 text-[12.5px]">
+                            {saveError}
+                          </div>
+                        )}
                         {proofError && (
                           <div className="rounded-xl bg-[#FEE2E2] border border-[#C81E28]/25 text-[#991B1B] px-3 py-2 text-[12.5px]">
                             {proofError}
@@ -1559,6 +1578,12 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
                   </p>
                 </form>
 
+                {removeError && (
+                  <div className="rounded-xl bg-[#FEE2E2] border border-[#C81E28]/25 text-[#991B1B] px-3 py-2 text-[12.5px]">
+                    {removeError}
+                  </div>
+                )}
+
                 {/* Current Access Directory */}
                 <div className="bg-white rounded-2xl border border-[#15171A]/10 divide-y divide-[#15171A]/8 overflow-hidden">
                   {adminUsers.map((adm) => (
@@ -1591,7 +1616,7 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
                       </div>
                       <button
                         type="button"
-                        onClick={() => handleRemoveUser(adm.id)}
+                        onClick={() => handleRemoveUser(adm)}
                         title="Revoke access"
                         className="press shrink-0 w-8 h-8 rounded-full bg-[#F0EEE8] hover:bg-[#FEE2E2] text-[#5F5C55] hover:text-[#C81E28] flex items-center justify-center cursor-pointer"
                       >
