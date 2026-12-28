@@ -440,6 +440,7 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
   };
 
   const handleRemoveUser = async (adm: LguAdminUser) => {
+    if (!window.confirm(`Remove admin access for ${adm.full_name} (${adm.email})?`)) return;
     setRemoveError(null);
     try {
       const token = await getToken();
