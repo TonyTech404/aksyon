@@ -116,9 +116,6 @@ export const BrandMenuModal: React.FC<BrandMenuModalProps> = ({ onClose, onSelec
                 <span className="font-head font-bold tracking-[0.05em] text-[17px] text-[#15171A] uppercase">
                   AksyonPH
                 </span>
-                <span className="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#FEF3C7] text-[#B45309]">
-                  BETA
-                </span>
               </div>
               <p className="text-[12px] text-[#5F5C55]">Philippine Civic Issue Reporting Portal</p>
             </div>
