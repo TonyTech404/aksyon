@@ -590,6 +590,10 @@ export default function App() {
         <ProgressModal
           lgus={lgus}
           reports={reports}
+          onBackToMenu={() => {
+            setProgressOpen(false);
+            setMenuOpen(true);
+          }}
           onClose={() => {
             setProgressOpen(false);
             pushUrl(showWelcome ? '/' : `/lgu/${activeLgu.id}`);

@@ -105,7 +105,7 @@ export const BrandMenuModal: React.FC<BrandMenuModalProps> = ({ onClose, onSelec
         aria-modal="true"
         aria-label="AksyonPH Menu"
         onClick={(e) => e.stopPropagation()}
-        className="w-full sm:max-w-[440px] max-h-[90dvh] bg-[#F6F5F1] rounded-t-3xl sm:rounded-3xl border border-[#15171A]/12 shadow-2xl flex flex-col overflow-hidden animate-sheet-in"
+        className="w-full h-[100dvh] rounded-none pt-[env(safe-area-inset-top)] sm:h-auto sm:pt-0 sm:max-w-[440px] sm:max-h-[90dvh] sm:rounded-3xl bg-[#F6F5F1] border-0 sm:border sm:border-[#15171A]/12 shadow-2xl flex flex-col overflow-hidden animate-sheet-in"
       >
         {/* Brand Header */}
         <div className="flex items-center justify-between px-5 py-4 bg-white border-b border-[#15171A]/10">

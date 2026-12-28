@@ -98,7 +98,7 @@ export const InfoPageModal: React.FC<InfoPageModalProps> = ({
         aria-modal="true"
         aria-label={meta.title}
         onClick={(e) => e.stopPropagation()}
-        className="w-full sm:max-w-[680px] max-h-[92dvh] bg-[#F6F5F1] rounded-t-3xl sm:rounded-3xl border border-[#15171A]/12 shadow-2xl flex flex-col overflow-hidden animate-sheet-in"
+        className="w-full h-[100dvh] rounded-none pt-[env(safe-area-inset-top)] sm:h-auto sm:pt-0 sm:max-w-[680px] sm:max-h-[92dvh] sm:rounded-3xl bg-[#F6F5F1] border-0 sm:border sm:border-[#15171A]/12 shadow-2xl flex flex-col overflow-hidden animate-sheet-in"
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-3 px-5 py-4 bg-white border-b border-[#15171A]/10">
