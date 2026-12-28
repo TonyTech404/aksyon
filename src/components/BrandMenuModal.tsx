@@ -11,101 +11,127 @@ import {
   Shield,
   X,
 } from 'lucide-react';
+import type { Lang } from '../lib/types';
 
 export type InfoPageId = 'about' | 'how-it-works' | 'contribute' | 'faq' | 'terms' | 'privacy';
 export type MenuActionId = 'home' | 'progress' | InfoPageId;
 
 interface BrandMenuModalProps {
+  lang: Lang;
   onClose: () => void;
   onSelect: (action: MenuActionId) => void;
 }
 
 const MENU_ITEMS: Array<{
   id: MenuActionId;
-  label: string;
-  desc: string;
+  label: { tl: string; en: string };
+  desc: { tl: string; en: string };
   icon: React.FC<{ className?: string }>;
   iconColor: string;
   iconBg: string;
 }> = [
   {
     id: 'home',
-    label: 'Home',
-    desc: 'Main Philippine map (Listahan hidden)',
+    label: { tl: 'Home', en: 'Home' },
+    desc: {
+      tl: 'Balik sa mapa ng Pilipinas (nakatago ang listahan)',
+      en: 'Main Philippine map (Listahan hidden)',
+    },
     icon: Home,
     iconColor: '#C81E28',
     iconBg: '#FEE2E2',
   },
   {
     id: 'about',
-    label: 'About AksyonPH',
-    desc: 'Mission, vision, and civic purpose',
+    label: { tl: 'Tungkol sa AksyonPH', en: 'About AksyonPH' },
+    desc: {
+      tl: 'Mission, vision, at bakit namin ito ginawa',
+      en: 'Mission, vision, and civic purpose',
+    },
     icon: Info,
     iconColor: '#B45309',
     iconBg: '#FEF3C7',
   },
   {
     id: 'how-it-works',
-    label: 'How It Works',
-    desc: 'From street photo to verified resolution',
+    label: { tl: 'Paano Ito Gumagana', en: 'How It Works' },
+    desc: {
+      tl: 'Mula picture sa kalsada hanggang maayos na report',
+      en: 'From street photo to verified resolution',
+    },
     icon: BookOpen,
     iconColor: '#075985',
     iconBg: '#E0F2FE',
   },
   {
     id: 'contribute',
-    label: 'How to Contribute',
-    desc: 'Citizens, barangay volunteers, LGUs & devs',
+    label: { tl: 'Paano Tumulong', en: 'How to Contribute' },
+    desc: {
+      tl: 'Para sa citizens, barangay volunteers, LGUs at devs',
+      en: 'Citizens, barangay volunteers, LGUs & devs',
+    },
     icon: HandHeart,
     iconColor: '#166534',
     iconBg: '#DCFCE7',
   },
   {
     id: 'progress',
-    label: 'Nationwide Progress',
-    desc: 'Active LGUs vs. awaiting representatives',
+    label: { tl: 'Nationwide Progress', en: 'Nationwide Progress' },
+    desc: {
+      tl: 'Active LGUs vs. naghihintay pa ng rep',
+      en: 'Active LGUs vs. awaiting representatives',
+    },
     icon: BarChart3,
     iconColor: '#3730A3',
     iconBg: '#E0E7FF',
   },
   {
     id: 'faq',
-    label: 'FAQs',
-    desc: 'Anonymity, photo privacy, rate limits & more',
+    label: { tl: 'Mga Tanong (FAQs)', en: 'FAQs' },
+    desc: {
+      tl: 'Anonymity, photo privacy, rate limits at iba pa',
+      en: 'Anonymity, photo privacy, rate limits & more',
+    },
     icon: HelpCircle,
     iconColor: '#9A3412',
     iconBg: '#FFEDD5',
   },
   {
     id: 'terms',
-    label: 'Terms of Use',
-    desc: 'Guidelines for responsible civic reporting',
+    label: { tl: 'Terms of Use', en: 'Terms of Use' },
+    desc: {
+      tl: 'Mga paalala para sa maayos at tapat na pag-report',
+      en: 'Guidelines for responsible civic reporting',
+    },
     icon: FileCheck2,
     iconColor: '#3F3F46',
     iconBg: '#F4F4F5',
   },
   {
     id: 'privacy',
-    label: 'Privacy Policy',
-    desc: 'Zero-PII design & EXIF stripping pledge',
+    label: { tl: 'Privacy Policy', en: 'Privacy Policy' },
+    desc: {
+      tl: 'Zero-PII design at pag-strip ng EXIF sa photos',
+      en: 'Zero-PII design & EXIF stripping pledge',
+    },
     icon: Shield,
     iconColor: '#166534',
     iconBg: '#DCFCE7',
   },
 ];
 
-export const BrandMenuModal: React.FC<BrandMenuModalProps> = ({ onClose, onSelect }) => {
+export const BrandMenuModal: React.FC<BrandMenuModalProps> = ({ lang, onClose, onSelect }) => {
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/45 backdrop-blur-[2px] p-0 sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#F6F5F1] sm:bg-black/45 sm:backdrop-blur-[2px] p-0 sm:p-4"
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label="AksyonPH Menu"
         onClick={(e) => e.stopPropagation()}
-        className="w-full h-[100dvh] rounded-none pt-[env(safe-area-inset-top)] sm:h-auto sm:pt-0 sm:max-w-[440px] sm:max-h-[90dvh] sm:rounded-3xl bg-[#F6F5F1] border-0 sm:border sm:border-[#15171A]/12 shadow-2xl flex flex-col overflow-hidden animate-sheet-in"
+        className="w-full h-[100dvh] rounded-none pt-[env(safe-area-inset-top)] sm:h-auto sm:pt-0 sm:max-w-[440px] sm:max-h-[90dvh] sm:rounded-3xl bg-[#F6F5F1] border-0 sm:border sm:border-[#15171A]/12 sm:shadow-2xl flex flex-col overflow-hidden animate-page-in"
       >
         {/* Brand Header */}
         <div className="flex items-center justify-between px-5 py-4 bg-white border-b border-[#15171A]/10">
@@ -114,16 +140,20 @@ export const BrandMenuModal: React.FC<BrandMenuModalProps> = ({ onClose, onSelec
             <div>
               <div className="flex items-center gap-1.5">
                 <span className="font-head font-bold tracking-[0.05em] text-[17px] text-[#15171A] uppercase">
-                  AksyonPH
+                  Aksyon<span className="text-[#C81E28]">PH</span>
                 </span>
               </div>
-              <p className="text-[12px] text-[#5F5C55]">Philippine Civic Issue Reporting Portal</p>
+              <p className="text-[12px] text-[#5F5C55]">
+                {lang === 'tl'
+                  ? 'Anonymous na sumbungan ng problema sa barangay'
+                  : 'Philippine Civic Issue Reporting Portal'}
+              </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close menu"
+            aria-label={lang === 'tl' ? 'Isara ang menu' : 'Close menu'}
             className="press w-8 h-8 rounded-full bg-[#F0EEE8] hover:bg-[#E5E2D9] flex items-center justify-center text-[#15171A] cursor-pointer"
           >
             <X className="w-4 h-4" />
@@ -149,9 +179,9 @@ export const BrandMenuModal: React.FC<BrandMenuModalProps> = ({ onClose, onSelec
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="font-semibold text-[14.5px] text-[#15171A] group-hover:text-[#C81E28] transition-colors">
-                    {item.label}
+                    {item.label[lang]}
                   </div>
-                  <div className="text-[12px] text-[#5F5C55] truncate">{item.desc}</div>
+                  <div className="text-[12px] text-[#5F5C55] truncate">{item.desc[lang]}</div>
                 </div>
                 <ChevronRight className="w-4 h-4 text-[#5F5C55]/70 shrink-0" />
               </button>
@@ -159,7 +189,9 @@ export const BrandMenuModal: React.FC<BrandMenuModalProps> = ({ onClose, onSelec
           })}
 
           <p className="text-[11.5px] text-center text-[#5F5C55] pt-2 pb-1">
-            Independent citizen-built platform · Not an official government website.
+            {lang === 'tl'
+              ? 'Gawa ng citizens para sa citizens · Hindi ito official government website.'
+              : 'Independent citizen-built platform · Not an official government website.'}
           </p>
         </div>
       </div>

@@ -588,6 +588,7 @@ export default function App() {
 
       {progressOpen && (
         <ProgressModal
+          lang={lang}
           lgus={lgus}
           reports={reports}
           onBackToMenu={() => {
@@ -604,6 +605,7 @@ export default function App() {
 
       {menuOpen && (
         <BrandMenuModal
+          lang={lang}
           onClose={() => setMenuOpen(false)}
           onSelect={handleMenuSelect}
         />
@@ -612,6 +614,7 @@ export default function App() {
       {infoPage && (
         <InfoPageModal
           page={infoPage}
+          lang={lang}
           onBackToMenu={() => {
             setInfoPage(null);
             setMenuOpen(true);

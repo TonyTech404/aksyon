@@ -150,8 +150,27 @@ input[type="date"] {
   }
 }
 
+@keyframes pageFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 .animate-sheet-in {
   animation: sheetSlideUp 220ms var(--ez);
+}
+
+.animate-page-in {
+  animation: pageFadeIn 120ms ease-out;
+}
+
+@media (min-width: 640px) {
+  .animate-page-in {
+    animation: sheetSlideUp 220ms var(--ez);
+  }
 }
 
 /* Override Clerk's unlayered default card styles inside AksyonPH Admin login */
