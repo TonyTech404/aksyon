@@ -4,13 +4,16 @@ import type { CategoryId, CivicReport, Lgu, OfficialStatus, PhotoSlot, PollVote 
 
 const LOCAL_REPORTS_KEY = 'aksyon_lgu_local_reports_v1';
 
+// Sample reports are for local development only, so a failed request never shows them to the public.
+const SAMPLE_REPORTS: CivicReport[] = import.meta.env.DEV ? SEED_REPORTS : [];
+
 function loadLocalReports(): CivicReport[] {
   try {
     const raw = localStorage.getItem(LOCAL_REPORTS_KEY);
-    if (!raw) return SEED_REPORTS;
+    if (!raw) return SAMPLE_REPORTS;
     return JSON.parse(raw) as CivicReport[];
   } catch {
-    return SEED_REPORTS;
+    return SAMPLE_REPORTS;
   }
 }
 
