@@ -17,6 +17,18 @@ import { MyReportsModal } from './components/MyReportsModal';
 import { AdminConsoleModal } from './components/AdminConsoleModal';
 import { ProgressModal } from './components/ProgressModal';
 import { WelcomeOverlay } from './components/WelcomeOverlay';
+import { BrandMenuModal, type InfoPageId, type MenuActionId } from './components/BrandMenuModal';
+import { InfoPageModal } from './components/InfoPageModal';
+
+const INFO_PAGES: InfoPageId[] = ['about', 'how-it-works', 'contribute', 'faq', 'terms', 'privacy'];
+const INFO_PAGE_TITLES: Record<InfoPageId, string> = {
+  about: 'About AksyonPH',
+  'how-it-works': 'How It Works | AksyonPH',
+  contribute: 'How to Contribute | AksyonPH',
+  faq: 'FAQs | AksyonPH',
+  terms: 'Terms of Use | AksyonPH',
+  privacy: 'Privacy Policy | AksyonPH',
+};
 
 export default function App() {
   const initialPath = typeof window !== 'undefined' ? window.location.pathname : '/';
@@ -37,6 +49,11 @@ export default function App() {
   const [myReportsOpen, setMyReportsOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState(initialPath === '/admin');
   const [progressOpen, setProgressOpen] = useState(initialPath === '/progress');
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [infoPage, setInfoPage] = useState<InfoPageId | null>(() => {
+    const clean = initialPath.replace(/^\/+|\/+$/g, '').toLowerCase();
+    return INFO_PAGES.includes(clean as InfoPageId) ? (clean as InfoPageId) : null;
+  });
   const [pickedCoords, setPickedCoords] = useState<{ lat: number; lng: number }>({
     lat: SEED_LGUS[0].center_lat,
     lng: SEED_LGUS[0].center_lng,
@@ -81,6 +98,17 @@ export default function App() {
     if (clean === '/progress') {
       setShowWelcome(false);
       setProgressOpen(true);
+      setAdminOpen(false);
+      setWizardOpen(false);
+      setInfoPage(null);
+      return;
+    }
+
+    const maybeInfo = clean.replace(/^\//, '').toLowerCase();
+    if (INFO_PAGES.includes(maybeInfo as InfoPageId)) {
+      setShowWelcome(false);
+      setInfoPage(maybeInfo as InfoPageId);
+      setProgressOpen(false);
       setAdminOpen(false);
       setWizardOpen(false);
       return;
@@ -168,6 +196,8 @@ export default function App() {
 
     if (adminOpen) {
       title = 'Admin Console | AksyonPH';
+    } else if (infoPage) {
+      title = INFO_PAGE_TITLES[infoPage];
     } else if (wizardOpen) {
       title = 'Submit Anonymous Report | AksyonPH';
     } else if (progressOpen) {
@@ -183,7 +213,36 @@ export default function App() {
     document.title = title;
     const metaDesc = document.querySelector('meta[name="description"]');
     if (metaDesc) metaDesc.setAttribute('content', desc);
-  }, [showWelcome, activeLgu.name, activeLgu.province, selectedReport, adminOpen, wizardOpen, progressOpen]);
+  }, [showWelcome, activeLgu.name, activeLgu.province, selectedReport, adminOpen, wizardOpen, progressOpen, infoPage]);
+
+  const handleMenuSelect = (action: MenuActionId) => {
+    setMenuOpen(false);
+    if (action === 'home') {
+      // Main map page with Listahan hidden
+      setInfoPage(null);
+      setProgressOpen(false);
+      setAdminOpen(false);
+      setWizardOpen(false);
+      setSelectedReportId(null);
+      setShowWelcome(false);
+      setMobileShowMap(true);
+      pushUrl(`/lgu/${activeLgu.id}`);
+      return;
+    }
+    if (action === 'progress') {
+      setInfoPage(null);
+      setProgressOpen(true);
+      setShowWelcome(false);
+      pushUrl('/progress');
+      return;
+    }
+    setProgressOpen(false);
+    setAdminOpen(false);
+    setWizardOpen(false);
+    setShowWelcome(false);
+    setInfoPage(action);
+    pushUrl(`/${action}`);
+  };
 
   const handleUseLocation = () => {
     setShowWelcome(false);
@@ -292,6 +351,7 @@ export default function App() {
           <TopBar
             lang={lang}
             onToggleLang={() => setLang((prev) => (prev === 'tl' ? 'en' : 'tl'))}
+            onOpenMenu={() => setMenuOpen(true)}
             onOpenMyReports={() => setMyReportsOpen(true)}
             onOpenAdmin={() => {
               setAdminOpen(true);
@@ -535,6 +595,38 @@ export default function App() {
             pushUrl(showWelcome ? '/' : `/lgu/${activeLgu.id}`);
           }}
           onSelectLgu={handleSelectLgu}
+        />
+      )}
+
+      {menuOpen && (
+        <BrandMenuModal
+          onClose={() => setMenuOpen(false)}
+          onSelect={handleMenuSelect}
+        />
+      )}
+
+      {infoPage && (
+        <InfoPageModal
+          page={infoPage}
+          onBackToMenu={() => {
+            setInfoPage(null);
+            setMenuOpen(true);
+          }}
+          onClose={() => {
+            setInfoPage(null);
+            pushUrl(showWelcome ? '/' : selectedReport ? `/reports/${selectedReport.ref_code}` : `/lgu/${activeLgu.id}`);
+          }}
+          onOpenReport={() => {
+            setInfoPage(null);
+            setPickedCoords({ lat: activeLgu.center_lat, lng: activeLgu.center_lng });
+            setWizardOpen(true);
+            pushUrl('/report');
+          }}
+          onOpenProgress={() => {
+            setInfoPage(null);
+            setProgressOpen(true);
+            pushUrl('/progress');
+          }}
         />
       )}
     </div>

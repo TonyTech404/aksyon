@@ -1,0 +1,171 @@
+import React from 'react';
+import {
+  BarChart3,
+  BookOpen,
+  ChevronRight,
+  FileCheck2,
+  HandHeart,
+  HelpCircle,
+  Home,
+  Info,
+  Shield,
+  X,
+} from 'lucide-react';
+
+export type InfoPageId = 'about' | 'how-it-works' | 'contribute' | 'faq' | 'terms' | 'privacy';
+export type MenuActionId = 'home' | 'progress' | InfoPageId;
+
+interface BrandMenuModalProps {
+  onClose: () => void;
+  onSelect: (action: MenuActionId) => void;
+}
+
+const MENU_ITEMS: Array<{
+  id: MenuActionId;
+  label: string;
+  desc: string;
+  icon: React.FC<{ className?: string }>;
+  iconColor: string;
+  iconBg: string;
+}> = [
+  {
+    id: 'home',
+    label: 'Home',
+    desc: 'Main Philippine map (Listahan hidden)',
+    icon: Home,
+    iconColor: '#C81E28',
+    iconBg: '#FEE2E2',
+  },
+  {
+    id: 'about',
+    label: 'About AksyonPH',
+    desc: 'Mission, vision, and civic purpose',
+    icon: Info,
+    iconColor: '#B45309',
+    iconBg: '#FEF3C7',
+  },
+  {
+    id: 'how-it-works',
+    label: 'How It Works',
+    desc: 'From street photo to verified resolution',
+    icon: BookOpen,
+    iconColor: '#075985',
+    iconBg: '#E0F2FE',
+  },
+  {
+    id: 'contribute',
+    label: 'How to Contribute',
+    desc: 'Citizens, barangay volunteers, LGUs & devs',
+    icon: HandHeart,
+    iconColor: '#166534',
+    iconBg: '#DCFCE7',
+  },
+  {
+    id: 'progress',
+    label: 'Nationwide Progress',
+    desc: 'Active LGUs vs. awaiting representatives',
+    icon: BarChart3,
+    iconColor: '#3730A3',
+    iconBg: '#E0E7FF',
+  },
+  {
+    id: 'faq',
+    label: 'FAQs',
+    desc: 'Anonymity, photo privacy, rate limits & more',
+    icon: HelpCircle,
+    iconColor: '#9A3412',
+    iconBg: '#FFEDD5',
+  },
+  {
+    id: 'terms',
+    label: 'Terms of Use',
+    desc: 'Guidelines for responsible civic reporting',
+    icon: FileCheck2,
+    iconColor: '#3F3F46',
+    iconBg: '#F4F4F5',
+  },
+  {
+    id: 'privacy',
+    label: 'Privacy Policy',
+    desc: 'Zero-PII design & EXIF stripping pledge',
+    icon: Shield,
+    iconColor: '#166534',
+    iconBg: '#DCFCE7',
+  },
+];
+
+export const BrandMenuModal: React.FC<BrandMenuModalProps> = ({ onClose, onSelect }) => {
+  return (
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/45 backdrop-blur-[2px] p-0 sm:p-4"
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="AksyonPH Menu"
+        onClick={(e) => e.stopPropagation()}
+        className="w-full sm:max-w-[440px] max-h-[90dvh] bg-[#F6F5F1] rounded-t-3xl sm:rounded-3xl border border-[#15171A]/12 shadow-2xl flex flex-col overflow-hidden animate-sheet-in"
+      >
+        {/* Brand Header */}
+        <div className="flex items-center justify-between px-5 py-4 bg-white border-b border-[#15171A]/10">
+          <div className="flex items-center gap-2.5">
+            <span className="w-2.5 h-2.5 rounded-full bg-[#C81E28] shadow-[0_0_0_3px_rgba(200,30,40,0.18)]" />
+            <div>
+              <div className="flex items-center gap-1.5">
+                <span className="font-head font-bold tracking-[0.05em] text-[17px] text-[#15171A] uppercase">
+                  AksyonPH
+                </span>
+                <span className="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#FEF3C7] text-[#B45309]">
+                  BETA
+                </span>
+              </div>
+              <p className="text-[12px] text-[#5F5C55]">Philippine Civic Issue Reporting Portal</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close menu"
+            className="press w-8 h-8 rounded-full bg-[#F0EEE8] hover:bg-[#E5E2D9] flex items-center justify-center text-[#15171A] cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Navigation Links */}
+        <div className="flex-1 overflow-y-auto sheet-scroll p-3 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-1.5">
+          {MENU_ITEMS.map((item) => {
+            const Icon = item.icon;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => onSelect(item.id)}
+                className="press w-full flex items-center gap-3 p-3 rounded-2xl bg-white border border-[#15171A]/8 hover:border-[#C81E28]/35 text-left cursor-pointer group"
+              >
+                <span
+                  className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+                  style={{ backgroundColor: item.iconBg, color: item.iconColor }}
+                >
+                  <Icon className="w-[18px] h-[18px]" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="font-semibold text-[14.5px] text-[#15171A] group-hover:text-[#C81E28] transition-colors">
+                    {item.label}
+                  </div>
+                  <div className="text-[12px] text-[#5F5C55] truncate">{item.desc}</div>
+                </div>
+                <ChevronRight className="w-4 h-4 text-[#5F5C55]/70 shrink-0" />
+              </button>
+            );
+          })}
+
+          <p className="text-[11.5px] text-center text-[#5F5C55] pt-2 pb-1">
+            Independent citizen-built platform · Not an official government website.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+};
