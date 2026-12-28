@@ -203,18 +203,20 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
     }
   };
 
+  // Keep the form in step with the report on screen
   useEffect(() => {
-    const first = lguReports[0] ?? null;
-    setSelectedId(first?.id ?? null);
-    setStatusDraft(first?.official_status ?? 'submitted');
-    setNoteDraft(first?.official_note ?? '');
+    setStatusDraft(selected?.official_status ?? 'submitted');
+    setNoteDraft(selected?.official_note ?? '');
+    setProofError(null);
+  }, [selected?.id]);
+
+  const openTab = (next: typeof tab) => {
     setMobileShowDetail(false);
-  }, [selectedLguId, tab]);
+    setTab(next);
+  };
 
   const handleSelect = (r: CivicReport) => {
     setSelectedId(r.id);
-    setStatusDraft(r.official_status);
-    setNoteDraft(r.official_note || '');
     setMobileShowDetail(true);
   };
 
@@ -345,8 +347,6 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
   const openReportInArchive = (r: CivicReport) => {
     setSelectedLguId(r.lgu_id);
     setSelectedId(r.id);
-    setStatusDraft(r.official_status);
-    setNoteDraft(r.official_note || '');
     setMobileShowDetail(true);
     setTab('archive');
   };
@@ -354,8 +354,6 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
   const openReportInQueue = (r: CivicReport) => {
     setSelectedLguId(r.lgu_id);
     setSelectedId(r.id);
-    setStatusDraft(r.official_status);
-    setNoteDraft(r.official_note || '');
     setMobileShowDetail(true);
     setTab('reports');
   };
@@ -390,6 +388,8 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
         user?.fullName || user?.primaryEmailAddress?.emailAddress || activeLgu.office_name || `${activeLgu.name} Admin Rep`;
       const updated = await adminUpdateReport(selected, statusDraft, noteDraft.trim(), actorName, token);
       onUpdated(updated);
+      // The report moves to the other tab, so go back to the list on phones
+      if (isArchivedStatus(statusDraft) !== (tab === 'archive')) setMobileShowDetail(false);
     } finally {
       setSaving(false);
     }
@@ -653,7 +653,7 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
               <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#F0EEE8] overflow-x-auto no-scrollbar max-w-full">
                 <button
                   type="button"
-                  onClick={() => setTab('dashboard')}
+                  onClick={() => openTab('dashboard')}
                   className={`press shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-semibold cursor-pointer ${
                     tab === 'dashboard' ? 'bg-white text-[#15171A] shadow-sm' : 'text-[#5F5C55] hover:text-[#15171A]'
                   }`}
@@ -663,7 +663,7 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
                 </button>
                 <button
                   type="button"
-                  onClick={() => setTab('reports')}
+                  onClick={() => openTab('reports')}
                   className={`press shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-semibold cursor-pointer ${
                     tab === 'reports' ? 'bg-white text-[#15171A] shadow-sm' : 'text-[#5F5C55] hover:text-[#15171A]'
                   }`}
@@ -674,7 +674,7 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
                 </button>
                 <button
                   type="button"
-                  onClick={() => setTab('archive')}
+                  onClick={() => openTab('archive')}
                   className={`press shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-semibold cursor-pointer ${
                     tab === 'archive' ? 'bg-white text-[#15171A] shadow-sm' : 'text-[#5F5C55] hover:text-[#15171A]'
                   }`}
@@ -686,7 +686,7 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
                 {isSuperAdmin && (
                   <button
                     type="button"
-                    onClick={() => setTab('access')}
+                    onClick={() => openTab('access')}
                     className={`press shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-semibold cursor-pointer ${
                       tab === 'access' ? 'bg-white text-[#15171A] shadow-sm' : 'text-[#5F5C55] hover:text-[#15171A]'
                     }`}
