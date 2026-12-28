@@ -136,9 +136,11 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
         if (result.lguId && result.role !== 'super_admin') {
           setSelectedLguId(result.lguId);
         }
-        fetchAdminUsers(token).then((list) => {
-          if (!cancelled) setAdminUsers(list);
-        });
+        if (result.role === 'super_admin') {
+          fetchAdminUsers(token).then((list) => {
+            if (!cancelled) setAdminUsers(list);
+          });
+        }
       }
     });
     return () => {
@@ -216,15 +218,20 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
     setMobileShowDetail(true);
   };
 
-  // Dashboard analytics
-  const totalReports = reports.length;
-  const resolvedReports = reports.filter((r) => r.official_status === 'resolved').length;
-  const inProgressReports = reports.filter(
+  // Dashboard analytics — strictly scoped to assigned LGU for non-super_admin
+  const scopedReports = useMemo(
+    () => (isSuperAdmin ? reports : reports.filter((r) => r.lgu_id === activeLgu.id)),
+    [reports, isSuperAdmin, activeLgu.id]
+  );
+
+  const totalReports = scopedReports.length;
+  const resolvedReports = scopedReports.filter((r) => r.official_status === 'resolved').length;
+  const inProgressReports = scopedReports.filter(
     (r) => r.official_status === 'assigned' || r.official_status === 'in_progress'
   ).length;
-  const awaitingRepReports = reports.filter((r) => r.official_status === 'awaiting_lgu_rep').length;
-  const openSubmittedReports = reports.filter((r) => r.official_status === 'submitted').length;
-  const totalUpvotes = reports.reduce((sum, r) => sum + r.upvote_count, 0);
+  const awaitingRepReports = scopedReports.filter((r) => r.official_status === 'awaiting_lgu_rep').length;
+  const openSubmittedReports = scopedReports.filter((r) => r.official_status === 'submitted').length;
+  const totalUpvotes = scopedReports.reduce((sum, r) => sum + r.upvote_count, 0);
   const activeLguCount = lgus.filter((l) => l.admin_status === 'active').length;
   const awaitingLguCount = lgus.length - activeLguCount;
   const resolutionPct = totalReports > 0 ? Math.round((resolvedReports / totalReports) * 100) : 0;
@@ -232,19 +239,19 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
   const categoryStats = useMemo(() => {
     return CATEGORIES.map((cat) => ({
       ...cat,
-      count: reports.filter((r) => r.category_id === cat.id).length,
+      count: scopedReports.filter((r) => r.category_id === cat.id).length,
     })).sort((a, b) => b.count - a.count);
-  }, [reports]);
+  }, [scopedReports]);
 
   const maxCatCount = Math.max(1, ...categoryStats.map((c) => c.count));
 
   const urgentReports = useMemo(
     () =>
-      [...reports]
+      [...scopedReports]
         .filter((r) => r.official_status !== 'resolved' && r.official_status !== 'rejected')
         .sort((a, b) => b.upvote_count - a.upvote_count)
         .slice(0, 4),
-    [reports]
+    [scopedReports]
   );
 
   const openReportInQueue = (r: CivicReport) => {
@@ -596,29 +603,38 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
 
               {(tab === 'reports' || tab === 'archive') && (
                 <div className={`${mobileShowDetail ? 'hidden md:flex' : 'flex'} w-full md:w-auto items-center gap-2`}>
-                  <MapPin className="w-4 h-4 text-[#C81E28] shrink-0 md:hidden" />
-                  <select
-                    aria-label="Select LGU"
-                    value={selectedLguId}
-                    onChange={(e) => {
-                      setSelectedLguId(e.target.value);
-                      setMobileShowDetail(false);
-                    }}
-                    className="w-full md:w-auto min-w-[190px] rounded-xl bg-[#F6F5F1] border border-[#15171A]/15 px-3 py-2 md:py-1.5 text-[14px] md:text-[13px] font-semibold text-[#15171A] focus:outline-none focus:border-[#C81E28]"
-                  >
-                    {lgus.map((item) => {
-                      const cnt = reports.filter(
-                        (r) =>
-                          r.lgu_id === item.id &&
-                          (tab === 'archive' ? isArchivedStatus(r.official_status) : !isArchivedStatus(r.official_status))
-                      ).length;
-                      return (
-                        <option key={item.id} value={item.id}>
-                          {item.name} ({cnt})
-                        </option>
-                      );
-                    })}
-                  </select>
+                  {isSuperAdmin ? (
+                    <>
+                      <MapPin className="w-4 h-4 text-[#C81E28] shrink-0 md:hidden" />
+                      <select
+                        aria-label="Select LGU"
+                        value={selectedLguId}
+                        onChange={(e) => {
+                          setSelectedLguId(e.target.value);
+                          setMobileShowDetail(false);
+                        }}
+                        className="w-full md:w-auto min-w-[190px] rounded-xl bg-[#F6F5F1] border border-[#15171A]/15 px-3 py-2 md:py-1.5 text-[14px] md:text-[13px] font-semibold text-[#15171A] focus:outline-none focus:border-[#C81E28]"
+                      >
+                        {lgus.map((item) => {
+                          const cnt = reports.filter(
+                            (r) =>
+                              r.lgu_id === item.id &&
+                              (tab === 'archive' ? isArchivedStatus(r.official_status) : !isArchivedStatus(r.official_status))
+                          ).length;
+                          return (
+                            <option key={item.id} value={item.id}>
+                              {item.name} ({cnt})
+                            </option>
+                          );
+                        })}
+                      </select>
+                    </>
+                  ) : (
+                    <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F6F5F1] border border-[#15171A]/10 text-[13px] font-semibold text-[#15171A]">
+                      <MapPin className="w-3.5 h-3.5 text-[#C81E28] shrink-0" />
+                      <span>{activeLgu.name}</span>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -648,16 +664,28 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
                     </div>
                   </div>
 
-                  <div className="bg-white rounded-2xl border border-[#15171A]/10 p-4">
-                    <div className="text-[12px] font-medium text-[#5F5C55]">Active LGUs</div>
-                    <div className="font-head font-bold tabular text-[32px] leading-tight text-[#15171A] mt-1">
-                      {activeLguCount}
-                      <span className="text-[16px] font-medium text-[#5F5C55]">/{lgus.length}</span>
+                  {isSuperAdmin ? (
+                    <div className="bg-white rounded-2xl border border-[#15171A]/10 p-4">
+                      <div className="text-[12px] font-medium text-[#5F5C55]">Active LGUs</div>
+                      <div className="font-head font-bold tabular text-[32px] leading-tight text-[#15171A] mt-1">
+                        {activeLguCount}
+                        <span className="text-[16px] font-medium text-[#5F5C55]">/{lgus.length}</span>
+                      </div>
+                      <div className="text-[11.5px] text-[#B45309] font-medium mt-1 tabular">
+                        {awaitingLguCount} awaiting LGU rep
+                      </div>
                     </div>
-                    <div className="text-[11.5px] text-[#B45309] font-medium mt-1 tabular">
-                      {awaitingLguCount} awaiting LGU rep
+                  ) : (
+                    <div className="bg-white rounded-2xl border border-[#15171A]/10 p-4">
+                      <div className="text-[12px] font-medium text-[#5F5C55]">In Progress</div>
+                      <div className="font-head font-bold tabular text-[32px] leading-tight text-[#B45309] mt-1">
+                        {inProgressReports}
+                      </div>
+                      <div className="text-[11.5px] text-[#5F5C55] mt-1 tabular">
+                        Assigned / ongoing in {activeLgu.name}
+                      </div>
                     </div>
-                  </div>
+                  )}
 
                   <div className="bg-white rounded-2xl border border-[#15171A]/10 p-4">
                     <div className="text-[12px] font-medium text-[#5F5C55]">Citizen Upvotes</div>
@@ -675,7 +703,7 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="font-semibold text-[14.5px] text-[#15171A]">Status Breakdown</h3>
                     <span className="text-[12px] text-[#5F5C55] tabular">
-                      {totalReports} nationwide reports
+                      {totalReports} {isSuperAdmin ? 'nationwide' : activeLgu.name} reports
                     </span>
                   </div>
                   <div className="w-full h-2.5 rounded-full bg-[#F0EEE8] overflow-hidden flex gap-0.5">
@@ -814,22 +842,42 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
 
                 {/* Quick Access Bar */}
                 <div className="bg-[#15171A] text-white rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <div className="font-semibold text-[14px]">
-                      {adminUsers.length} verified LGU reps assigned across {activeLguCount} cities
-                    </div>
-                    <div className="text-[12px] text-white/70">
-                      {awaitingLguCount} municipalities still awaiting a verified admin representative.
-                    </div>
-                  </div>
-                  {isSuperAdmin && (
-                    <button
-                      type="button"
-                      onClick={() => setTab('access')}
-                      className="press px-4 py-2 rounded-xl bg-white text-[#15171A] text-[13px] font-semibold cursor-pointer inline-flex items-center gap-1.5"
-                    >
-                      <Users className="w-3.5 h-3.5" /> Manage User Access
-                    </button>
+                  {isSuperAdmin ? (
+                    <>
+                      <div>
+                        <div className="font-semibold text-[14px]">
+                          {adminUsers.length} verified LGU reps assigned across {activeLguCount} cities
+                        </div>
+                        <div className="text-[12px] text-white/70">
+                          {awaitingLguCount} municipalities still awaiting a verified admin representative.
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setTab('access')}
+                        className="press px-4 py-2 rounded-xl bg-white text-[#15171A] text-[13px] font-semibold cursor-pointer inline-flex items-center gap-1.5"
+                      >
+                        <Users className="w-3.5 h-3.5" /> Manage User Access
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <div>
+                        <div className="font-semibold text-[14px]">
+                          {activeLgu.office_name || `${activeLgu.name} Admin Desk`}
+                        </div>
+                        <div className="text-[12px] text-white/70">
+                          Scoped to {activeLgu.name}, {activeLgu.province} · Target SLA: {activeLgu.response_sla_hours}h
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setTab('reports')}
+                        className="press px-4 py-2 rounded-xl bg-white text-[#15171A] text-[13px] font-semibold cursor-pointer inline-flex items-center gap-1.5"
+                      >
+                        <ClipboardList className="w-3.5 h-3.5" /> Open Reports Queue
+                      </button>
+                    </>
                   )}
                 </div>
               </div>
