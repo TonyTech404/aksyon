@@ -254,6 +254,103 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
     [scopedReports]
   );
 
+  // #2: Top Hotspots by Barangay (client-side, 0 D1 reads)
+  const barangayHotspots = useMemo(() => {
+    const map = new Map<string, { barangay: string; lguName: string; openCount: number; total: number }>();
+    for (const r of scopedReports) {
+      const key = `${r.lgu_id}::${r.barangay}`;
+      const existing = map.get(key) || { barangay: r.barangay, lguName: r.lgu_name, openCount: 0, total: 0 };
+      existing.total += 1;
+      if (r.official_status !== 'resolved' && r.official_status !== 'rejected') {
+        existing.openCount += 1;
+      }
+      map.set(key, existing);
+    }
+    return [...map.values()]
+      .sort((a, b) => b.openCount - a.openCount || b.total - a.total)
+      .slice(0, 5);
+  }, [scopedReports]);
+  const maxHotspotCount = Math.max(1, ...barangayHotspots.map((b) => b.openCount || b.total));
+
+  // #3: 7-Day Activity Trend (New vs Resolved, client-side, 0 D1 reads)
+  const weeklyTrend = useMemo(() => {
+    const days: Array<{ key: string; label: string; created: number; resolved: number }> = [];
+    const now = new Date();
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(now);
+      d.setDate(now.getDate() - i);
+      const key = d.toISOString().slice(0, 10);
+      const label = d.toLocaleDateString('en-PH', { weekday: 'short' });
+      days.push({ key, label, created: 0, resolved: 0 });
+    }
+    const dayMap = new Map(days.map((d) => [d.key, d]));
+    for (const r of scopedReports) {
+      const cKey = r.created_at.slice(0, 10);
+      const cBucket = dayMap.get(cKey);
+      if (cBucket) cBucket.created += 1;
+      if (r.official_status === 'resolved') {
+        const uKey = r.updated_at.slice(0, 10);
+        const uBucket = dayMap.get(uKey);
+        if (uBucket) uBucket.resolved += 1;
+      }
+    }
+    return days;
+  }, [scopedReports]);
+  const maxTrendVal = Math.max(1, ...weeklyTrend.map((d) => Math.max(d.created, d.resolved)));
+
+  // #5: Resolved tickets missing an official "After" proof photo
+  const needsProofReports = useMemo(
+    () =>
+      scopedReports
+        .filter((r) => r.official_status === 'resolved' && !r.photos.some((p) => p.slot === 'followup'))
+        .slice(0, 4),
+    [scopedReports]
+  );
+
+  // #6: Top Most-Active LGUs Leaderboard (super_admin only)
+  const topActiveLgus = useMemo(() => {
+    if (!isSuperAdmin) return [];
+    const map = new Map<string, { lgu: Lgu; total: number; open: number; resolved: number }>();
+    for (const r of reports) {
+      const lguObj = lgus.find((l) => l.id === r.lgu_id);
+      if (!lguObj) continue;
+      const entry = map.get(r.lgu_id) || { lgu: lguObj, total: 0, open: 0, resolved: 0 };
+      entry.total += 1;
+      if (r.official_status === 'resolved') entry.resolved += 1;
+      else if (r.official_status !== 'rejected') entry.open += 1;
+      map.set(r.lgu_id, entry);
+    }
+    return [...map.values()]
+      .sort((a, b) => b.total - a.total || b.open - a.open)
+      .slice(0, 5);
+  }, [isSuperAdmin, reports, lgus]);
+
+  // #7: Priority unclaimed LGUs with open citizen reports (super_admin only)
+  const awaitingRepPriority = useMemo(() => {
+    if (!isSuperAdmin) return [];
+    const map = new Map<string, { lgu: Lgu; openCount: number }>();
+    for (const r of reports) {
+      if (r.official_status === 'resolved' || r.official_status === 'rejected') continue;
+      const lguObj = lgus.find((l) => l.id === r.lgu_id);
+      if (!lguObj || lguObj.admin_status === 'active') continue;
+      const entry = map.get(r.lgu_id) || { lgu: lguObj, openCount: 0 };
+      entry.openCount += 1;
+      map.set(r.lgu_id, entry);
+    }
+    return [...map.values()]
+      .sort((a, b) => b.openCount - a.openCount)
+      .slice(0, 5);
+  }, [isSuperAdmin, reports, lgus]);
+
+  const openReportInArchive = (r: CivicReport) => {
+    setSelectedLguId(r.lgu_id);
+    setSelectedId(r.id);
+    setStatusDraft(r.official_status);
+    setNoteDraft(r.official_note || '');
+    setMobileShowDetail(true);
+    setTab('archive');
+  };
+
   const openReportInQueue = (r: CivicReport) => {
     setSelectedLguId(r.lgu_id);
     setSelectedId(r.id);
@@ -839,6 +936,219 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
                     </div>
                   </div>
                 </div>
+
+                {/* #3: 7-Day Activity Trend */}
+                <div className="bg-white rounded-2xl border border-[#15171A]/10 p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="font-semibold text-[14.5px] text-[#15171A]">7-Day Activity Trend</h3>
+                    <div className="flex items-center gap-3 text-[11.5px] text-[#5F5C55]">
+                      <span className="inline-flex items-center gap-1.5">
+                        <i className="w-2 h-2 rounded-full bg-[#C81E28] inline-block" /> New
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <i className="w-2 h-2 rounded-full bg-[#16A34A] inline-block" /> Resolved
+                      </span>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-7 gap-2 items-end h-[112px] pt-2">
+                    {weeklyTrend.map((day) => {
+                      const newH = day.created > 0 ? Math.max(12, Math.round((day.created / maxTrendVal) * 100)) : 4;
+                      const resH = day.resolved > 0 ? Math.max(12, Math.round((day.resolved / maxTrendVal) * 100)) : 4;
+                      return (
+                        <div key={day.key} className="flex flex-col items-center gap-1.5 h-full justify-end">
+                          <div className="w-full flex items-end justify-center gap-1 flex-1 min-h-[68px]">
+                            <div
+                              title={`New: ${day.created}`}
+                              className={`w-2.5 sm:w-3 rounded-t-md transition-all ${
+                                day.created > 0 ? 'bg-[#C81E28]' : 'bg-[#F0EEE8]'
+                              }`}
+                              style={{ height: `${newH}%` }}
+                            />
+                            <div
+                              title={`Resolved: ${day.resolved}`}
+                              className={`w-2.5 sm:w-3 rounded-t-md transition-all ${
+                                day.resolved > 0 ? 'bg-[#16A34A]' : 'bg-[#F0EEE8]'
+                              }`}
+                              style={{ height: `${resH}%` }}
+                            />
+                          </div>
+                          <span className="text-[10.5px] font-medium text-[#5F5C55]">{day.label}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* #2 & #5: Barangay Hotspots + Needs "After" Proof */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  {/* #2: Top Hotspots by Barangay */}
+                  <div className="bg-white rounded-2xl border border-[#15171A]/10 p-4 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <h3 className="font-semibold text-[14.5px] text-[#15171A]">Top Barangay Hotspots</h3>
+                      <span className="text-[11.5px] text-[#5F5C55]">By open reports</span>
+                    </div>
+                    {barangayHotspots.length === 0 ? (
+                      <p className="text-[13px] text-[#5F5C55] py-4 text-center">No barangay reports yet.</p>
+                    ) : (
+                      <div className="space-y-2.5">
+                        {barangayHotspots.map((b, idx) => (
+                          <div key={`${b.lguName}-${b.barangay}`} className="space-y-1">
+                            <div className="flex items-center justify-between gap-2 text-[12.5px]">
+                              <div className="min-w-0 truncate">
+                                <span className="font-semibold text-[#B45309] mr-1.5 tabular">#{idx + 1}</span>
+                                <span className="font-medium text-[#15171A]">{b.barangay}</span>
+                                {isSuperAdmin && (
+                                  <span className="text-[11px] text-[#5F5C55] ml-1.5">· {b.lguName}</span>
+                                )}
+                              </div>
+                              <span className="shrink-0 tabular font-semibold text-[#15171A] text-[12px]">
+                                {b.openCount} open
+                              </span>
+                            </div>
+                            <div className="w-full h-1.5 rounded-full bg-[#F0EEE8] overflow-hidden">
+                              <div
+                                className="h-full rounded-full bg-[#D97706] transition-all"
+                                style={{
+                                  width: `${
+                                    b.openCount > 0 ? Math.max(10, (b.openCount / maxHotspotCount) * 100) : 0
+                                  }%`,
+                                }}
+                              />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* #5: Needs "After" Resolution Proof */}
+                  <div className="bg-white rounded-2xl border border-[#15171A]/10 overflow-hidden flex flex-col">
+                    <div className="px-4 py-3 border-b border-[#15171A]/8 flex items-center justify-between gap-2">
+                      <h3 className="font-semibold text-[14.5px] text-[#15171A] inline-flex items-center gap-1.5">
+                        <Camera className="w-4 h-4 text-[#166534]" />
+                        Needs &ldquo;After&rdquo; Proof
+                      </h3>
+                      <span className="text-[11.5px] font-semibold tabular px-2 py-0.5 rounded-full bg-[#FEF3C7] text-[#B45309]">
+                        {needsProofReports.length}
+                      </span>
+                    </div>
+                    <div className="divide-y divide-[#15171A]/8 flex-1">
+                      {needsProofReports.length === 0 ? (
+                        <div className="p-6 text-center text-[13px] text-[#166534] font-medium flex flex-col items-center gap-1.5">
+                          <CheckCircle2 className="w-5 h-5" />
+                          <span>All resolved tickets have &ldquo;After&rdquo; photo proof.</span>
+                        </div>
+                      ) : (
+                        needsProofReports.map((r) => (
+                          <button
+                            key={r.id}
+                            type="button"
+                            onClick={() => openReportInArchive(r)}
+                            className="w-full text-left px-4 py-3 hover:bg-[#F6F5F1] transition-colors flex items-center justify-between gap-3 cursor-pointer"
+                          >
+                            <div className="min-w-0">
+                              <div className="text-[13.5px] font-semibold text-[#15171A] truncate">{r.title}</div>
+                              <div className="text-[11.5px] text-[#5F5C55] truncate mt-0.5">
+                                {r.ref_code} · {r.barangay}
+                                {isSuperAdmin ? `, ${r.lgu_name}` : ''}
+                              </div>
+                            </div>
+                            <span className="shrink-0 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[#DCFCE7] text-[#166534]">
+                              Add photo
+                            </span>
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* #6 & #7: Super Admin Nationwide Insights */}
+                {isSuperAdmin && (topActiveLgus.length > 0 || awaitingRepPriority.length > 0) && (
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    {/* #6: Top Active LGUs Leaderboard */}
+                    <div className="bg-white rounded-2xl border border-[#15171A]/10 overflow-hidden flex flex-col">
+                      <div className="px-4 py-3 border-b border-[#15171A]/8 flex items-center justify-between">
+                        <h3 className="font-semibold text-[14.5px] text-[#15171A]">Top Active LGUs</h3>
+                        <span className="text-[11.5px] text-[#5F5C55]">By total reports</span>
+                      </div>
+                      <div className="divide-y divide-[#15171A]/8 flex-1">
+                        {topActiveLgus.length === 0 ? (
+                          <div className="p-6 text-center text-[13px] text-[#5F5C55]">No LGU activity yet.</div>
+                        ) : (
+                          topActiveLgus.map((item) => {
+                            const rate = item.total > 0 ? Math.round((item.resolved / item.total) * 100) : 0;
+                            return (
+                              <button
+                                key={item.lgu.id}
+                                type="button"
+                                onClick={() => {
+                                  setSelectedLguId(item.lgu.id);
+                                  setTab('reports');
+                                }}
+                                className="w-full text-left px-4 py-2.5 hover:bg-[#F6F5F1] transition-colors flex items-center justify-between gap-3 cursor-pointer"
+                              >
+                                <div className="min-w-0">
+                                  <div className="text-[13.5px] font-semibold text-[#15171A] truncate">
+                                    {item.lgu.name}
+                                  </div>
+                                  <div className="text-[11.5px] text-[#5F5C55] tabular">
+                                    {item.open} open · {item.resolved} resolved
+                                  </div>
+                                </div>
+                                <div className="text-right shrink-0">
+                                  <div className="text-[13px] font-bold tabular text-[#166534]">{rate}%</div>
+                                  <div className="text-[10.5px] text-[#5F5C55] tabular">{item.total} total</div>
+                                </div>
+                              </button>
+                            );
+                          })
+                        )}
+                      </div>
+                    </div>
+
+                    {/* #7: Reports Without a Verified Rep */}
+                    <div className="bg-white rounded-2xl border border-[#15171A]/10 overflow-hidden flex flex-col">
+                      <div className="px-4 py-3 border-b border-[#15171A]/8 flex items-center justify-between">
+                        <h3 className="font-semibold text-[14.5px] text-[#15171A]">Awaiting LGU Rep Priority</h3>
+                        <span className="text-[11.5px] text-[#B45309] font-semibold">Onboarding queue</span>
+                      </div>
+                      <div className="divide-y divide-[#15171A]/8 flex-1">
+                        {awaitingRepPriority.length === 0 ? (
+                          <div className="p-6 text-center text-[13px] text-[#166534] font-medium">
+                            All cities with open reports have a verified LGU rep.
+                          </div>
+                        ) : (
+                          awaitingRepPriority.map((item) => (
+                            <div
+                              key={item.lgu.id}
+                              className="px-4 py-2.5 flex items-center justify-between gap-3"
+                            >
+                              <div className="min-w-0">
+                                <div className="text-[13.5px] font-semibold text-[#15171A] truncate">
+                                  {item.lgu.name}
+                                </div>
+                                <div className="text-[11.5px] text-[#9A3412] tabular">
+                                  {item.openCount} open {item.openCount === 1 ? 'report' : 'reports'} without rep
+                                </div>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setNewLguId(item.lgu.id);
+                                  setTab('access');
+                                }}
+                                className="press shrink-0 px-2.5 py-1 rounded-full bg-[#FFEDD5] hover:bg-[#FED7AA] text-[#9A3412] text-[11.5px] font-semibold cursor-pointer"
+                              >
+                                Assign rep
+                              </button>
+                            </div>
+                          ))
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
 
                 {/* Quick Access Bar */}
                 <div className="bg-[#15171A] text-white rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
