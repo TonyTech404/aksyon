@@ -1,6 +1,6 @@
 {
-  "name": "AksyonLGU — Philippine Civic Issue Reporting Portal",
-  "short_name": "AksyonLGU",
+  "name": "AksyonPH — Philippine Civic Issue Reporting Portal",
+  "short_name": "AksyonPH",
   "description": "Anonymous, map-first civic issue reporting portal for cities and municipalities across the Philippines.",
   "start_url": "/",
   "display": "standalone",

@@ -207,7 +207,7 @@ export async function createReport(input: CreateReportInput): Promise<CivicRepor
       {
         id: `upd-${Date.now()}`,
         actor_type: 'system',
-        actor_label: 'AksyonLGU',
+        actor_label: 'AksyonPH',
         status: initialStatus,
         message:
           initialStatus === 'awaiting_lgu_rep'

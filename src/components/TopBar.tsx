@@ -26,10 +26,10 @@ export const TopBar: React.FC<TopBarProps> = ({
       <div className="pointer-events-auto flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 rounded-full sheet-glass shrink-0">
         <span className="w-2.5 h-2.5 rounded-full bg-[#C81E28] shadow-[0_0_0_3px_rgba(200,30,40,0.18)] shrink-0" />
         <span className="font-head font-bold tracking-[0.05em] text-[14.5px] sm:text-[16.5px] text-[#15171A] uppercase whitespace-nowrap">
-          AksyonLGU
+          AksyonPH
         </span>
         <span className="hidden sm:inline-block text-[11px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#FEF3C7] text-[#B45309] border border-[#F59E0B]/25">
-          PH
+          BETA
         </span>
       </div>
 

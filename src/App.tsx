@@ -162,21 +162,21 @@ export default function App() {
 
   // Sync dynamic SEO document title & meta description to active view
   useEffect(() => {
-    let title = 'AksyonLGU — Philippine Civic Issue Reporting Portal';
+    let title = 'AksyonPH — Philippine Civic Issue Reporting Portal';
     let desc =
       'Anonymous, map-first civic issue reporting portal for cities and municipalities across the Philippines.';
 
     if (adminOpen) {
-      title = 'Admin Console | AksyonLGU';
+      title = 'Admin Console | AksyonPH';
     } else if (wizardOpen) {
-      title = 'Submit Anonymous Report | AksyonLGU';
+      title = 'Submit Anonymous Report | AksyonPH';
     } else if (progressOpen) {
-      title = 'Nationwide Progress | AksyonLGU';
+      title = 'Nationwide Progress | AksyonPH';
     } else if (selectedReport) {
-      title = `${selectedReport.ref_code} — ${selectedReport.title} | AksyonLGU`;
+      title = `${selectedReport.ref_code} — ${selectedReport.title} | AksyonPH`;
       desc = `${selectedReport.barangay}, ${selectedReport.lgu_name}: ${selectedReport.description}`.slice(0, 155);
     } else if (!showWelcome) {
-      title = `${activeLgu.name} Civic Reports | AksyonLGU`;
+      title = `${activeLgu.name} Civic Reports | AksyonPH`;
       desc = `Track and report potholes, garbage, streetlights, and drainage issues in ${activeLgu.name}, ${activeLgu.province}.`;
     }
 

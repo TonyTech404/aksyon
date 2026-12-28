@@ -28,7 +28,7 @@ export const WelcomeOverlay: React.FC<WelcomeOverlayProps> = ({
         </div>
 
         <h1 className="font-head font-bold text-[42px] sm:text-[60px] leading-[0.98] tracking-tight text-[#15171A]">
-          AKSYON<span className="text-[#C81E28]">LGU</span>
+          AKSYON<span className="text-[#C81E28]">PH</span>
         </h1>
 
         <p className="text-[16.5px] sm:text-[18px] leading-relaxed text-[#5F5C55] max-w-[400px]">{t(lang, 'tagline')}</p>

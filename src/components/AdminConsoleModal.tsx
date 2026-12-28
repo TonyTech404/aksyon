@@ -446,7 +446,7 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `aksyonlgu-${activeLgu.id}-reports.csv`;
+    a.download = `aksyonph-${activeLgu.id}-reports.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -462,7 +462,7 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
             </div>
             <div className="min-w-0">
               <h2 className="font-head font-semibold text-[19px] text-[#15171A] truncate">
-                AksyonLGU Admin Console
+                AksyonPH Admin Console
               </h2>
               <p className="text-[12px] text-[#5F5C55] truncate">
                 Protected by Clerk · Residents remain 100% anonymous
@@ -512,7 +512,7 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
                 <div className="flex items-center gap-2.5">
                   <span className="w-2.5 h-2.5 rounded-full bg-[#C81E28] shadow-[0_0_0_4px_rgba(200,30,40,0.28)]" />
                   <span className="font-head font-bold tracking-[0.08em] text-[18px] uppercase text-white">
-                    AksyonLGU
+                    AksyonPH
                   </span>
                   <span className="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-[#D97706]/25 text-[#FCD34D]">
                     Admin
@@ -583,7 +583,7 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
                     Authorized LGU Rep Access
                   </div>
                   <h3 className="font-head font-bold text-[26px] leading-tight text-[#15171A]">
-                    Sign in to AksyonLGU
+                    Sign in to AksyonPH
                   </h3>
                   <p className="text-[14px] text-[#5F5C55]">
                     Use your official account to manage reports and access for <strong className="text-[#15171A]">{activeLgu.name}</strong>.
@@ -625,7 +625,7 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
                 <h3 className="font-head font-bold text-[24px] text-[#15171A]">Access Restricted</h3>
                 <p className="text-[14px] text-[#5F5C55] leading-relaxed">
                   Only emails approved by a <strong className="text-[#15171A]">Super Admin</strong> under{' '}
-                  <strong className="text-[#15171A]">User Access</strong> can sign in to the AksyonLGU Admin Console.
+                  <strong className="text-[#15171A]">User Access</strong> can sign in to the AksyonPH Admin Console.
                 </p>
               </div>
               <div className="rounded-xl bg-[#F6F5F1] border border-[#15171A]/10 px-3.5 py-2.5 text-[13px] font-mono text-[#15171A] break-all">

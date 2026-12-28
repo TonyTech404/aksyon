@@ -240,7 +240,7 @@ export default {
     try {
       // GET /api/health
       if (pathname === '/api/health' && request.method === 'GET') {
-        return json({ ok: true, service: 'AksyonLGU API', maxImageBytes });
+        return json({ ok: true, service: 'AksyonPH API', maxImageBytes });
       }
 
       // GET /api/lgus — optimized single aggregate + Cloudflare Edge Cache (10 min TTL)
@@ -534,7 +534,7 @@ export default {
           ),
           env.DB.prepare(
             `INSERT INTO report_updates (id, report_id, actor_type, actor_label, status, message)
-             VALUES (?, ?, 'system', 'AksyonLGU', ?, ?)`
+             VALUES (?, ?, 'system', 'AksyonPH', ?, ?)`
           ).bind(
             `upd-${crypto.randomUUID().slice(0, 8)}`,
             id,

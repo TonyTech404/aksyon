@@ -19,7 +19,7 @@ export const ProgressModal: React.FC<ProgressModalProps> = ({ lgus, reports, onC
       <div className="w-full sm:max-w-[500px] max-h-[85dvh] bg-[#F6F5F1] rounded-t-3xl sm:rounded-3xl border border-[#15171A]/12 shadow-2xl flex flex-col overflow-hidden animate-sheet-in">
         <div className="flex items-center justify-between px-5 py-4 bg-white border-b border-[#15171A]/10">
           <div>
-            <h2 className="font-head font-semibold text-[20px] text-[#15171A]">AksyonLGU Nationwide Progress</h2>
+            <h2 className="font-head font-semibold text-[20px] text-[#15171A]">AksyonPH Nationwide Progress</h2>
             <p className="text-[12.5px] text-[#5F5C55]">Light up every city &amp; municipality in the Philippines</p>
           </div>
           <button

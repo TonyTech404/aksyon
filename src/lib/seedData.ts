@@ -62,7 +62,7 @@ export const SEED_REPORTS: CivicReport[] = [
       {
         id: 'upd-01',
         actor_type: 'system',
-        actor_label: 'AksyonLGU',
+        actor_label: 'AksyonPH',
         status: 'submitted',
         message: 'Na-submit nang anonymous at na-route sa QC Helpline 122 Action Team.',
         created_at: '2026-12-23T06:15:00Z',
@@ -117,7 +117,7 @@ export const SEED_REPORTS: CivicReport[] = [
       {
         id: 'upd-04',
         actor_type: 'system',
-        actor_label: 'AksyonLGU',
+        actor_label: 'AksyonPH',
         status: 'submitted',
         message: 'Na-submit nang anonymous at na-route sa QC Helpline 122 Action Team.',
         created_at: '2026-12-24T11:40:00Z',
@@ -163,7 +163,7 @@ export const SEED_REPORTS: CivicReport[] = [
       {
         id: 'upd-06',
         actor_type: 'system',
-        actor_label: 'AksyonLGU',
+        actor_label: 'AksyonPH',
         status: 'submitted',
         message: 'Na-submit nang anonymous at na-route sa QC Helpline 122 Action Team.',
         created_at: '2026-12-26T01:20:00Z',
@@ -209,7 +209,7 @@ export const SEED_REPORTS: CivicReport[] = [
       {
         id: 'upd-08',
         actor_type: 'system',
-        actor_label: 'AksyonLGU',
+        actor_label: 'AksyonPH',
         status: 'submitted',
         message: 'Na-submit nang anonymous at na-route sa QC Helpline 122 Action Team.',
         created_at: '2026-12-25T09:05:00Z',
@@ -314,7 +314,7 @@ export const SEED_REPORTS: CivicReport[] = [
       {
         id: 'upd-10',
         actor_type: 'system',
-        actor_label: 'AksyonLGU',
+        actor_label: 'AksyonPH',
         status: 'awaiting_lgu_rep',
         message: 'Live sa mapa para makita ng publiko habang hinihintay ang verified Pasig City admin rep.',
         created_at: '2026-12-26T12:20:00Z',

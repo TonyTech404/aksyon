@@ -2,7 +2,7 @@
 @import "maplibre-gl/dist/maplibre-gl.css";
 
 :root {
-  /* TrackRepublic Light-Theme Editorial Tokens for AksyonLGU */
+  /* TrackRepublic Light-Theme Editorial Tokens for AksyonPH */
   --bg-canvas: #F6F5F1;
   --bg-glass: rgba(255, 255, 255, 0.9);
   --bg-glass-solid: rgba(255, 255, 255, 0.96);
@@ -154,7 +154,7 @@ input[type="date"] {
   animation: sheetSlideUp 220ms var(--ez);
 }
 
-/* Override Clerk's unlayered default card styles inside AksyonLGU Admin login */
+/* Override Clerk's unlayered default card styles inside AksyonPH Admin login */
 .aksyon-clerk-signin,
 .aksyon-clerk-signin .cl-rootBox,
 .aksyon-clerk-signin .cl-signIn-root,
