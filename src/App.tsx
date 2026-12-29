@@ -213,7 +213,30 @@ export default function App() {
     document.title = title;
     const metaDesc = document.querySelector('meta[name="description"]');
     if (metaDesc) metaDesc.setAttribute('content', desc);
-  }, [showWelcome, activeLgu.name, activeLgu.province, selectedReport, adminOpen, wizardOpen, progressOpen, infoPage]);
+
+    const canonicalPath = adminOpen
+      ? '/admin'
+      : infoPage
+        ? `/${infoPage}`
+        : wizardOpen
+          ? '/report'
+          : progressOpen
+            ? '/progress'
+            : selectedReport
+              ? `/reports/${selectedReport.ref_code}`
+              : !showWelcome
+                ? `/lgu/${activeLgu.id}`
+                : '/';
+    const canonicalUrl = `https://aksyonph.org${canonicalPath}`;
+    const canonicalEl = document.querySelector('link[rel="canonical"]');
+    if (canonicalEl) canonicalEl.setAttribute('href', canonicalUrl);
+    const ogUrl = document.querySelector('meta[property="og:url"]');
+    if (ogUrl) ogUrl.setAttribute('content', canonicalUrl);
+    const ogTitle = document.querySelector('meta[property="og:title"]');
+    if (ogTitle) ogTitle.setAttribute('content', title);
+    const ogDesc = document.querySelector('meta[property="og:description"]');
+    if (ogDesc) ogDesc.setAttribute('content', desc);
+  }, [showWelcome, activeLgu.id, activeLgu.name, activeLgu.province, selectedReport, adminOpen, wizardOpen, progressOpen, infoPage]);
 
   const handleMenuSelect = (action: MenuActionId) => {
     setMenuOpen(false);

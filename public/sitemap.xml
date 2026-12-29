@@ -1,72 +1,77 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>/progress</loc>
+    <loc>https://aksyonph.org/</loc>
+    <changefreq>daily</changefreq>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://aksyonph.org/progress</loc>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>/about</loc>
+    <loc>https://aksyonph.org/about</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>/how-it-works</loc>
+    <loc>https://aksyonph.org/how-it-works</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>/contribute</loc>
+    <loc>https://aksyonph.org/contribute</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>/faq</loc>
+    <loc>https://aksyonph.org/faq</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>/terms</loc>
+    <loc>https://aksyonph.org/terms</loc>
     <changefreq>yearly</changefreq>
     <priority>0.4</priority>
   </url>
   <url>
-    <loc>/privacy</loc>
+    <loc>https://aksyonph.org/privacy</loc>
     <changefreq>yearly</changefreq>
     <priority>0.4</priority>
   </url>
   <url>
-    <loc>/report</loc>
+    <loc>https://aksyonph.org/report</loc>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>/lgu/ph-ncr-quezon-city</loc>
+    <loc>https://aksyonph.org/lgu/ph-ncr-quezon-city</loc>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>/lgu/ph-ncr-manila</loc>
+    <loc>https://aksyonph.org/lgu/ph-ncr-manila</loc>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>/lgu/ph-ncr-makati</loc>
+    <loc>https://aksyonph.org/lgu/ph-ncr-makati</loc>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>/lgu/ph-ncr-pasig</loc>
+    <loc>https://aksyonph.org/lgu/ph-ncr-pasig</loc>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>/lgu/ph-r7-cebu-city</loc>
+    <loc>https://aksyonph.org/lgu/ph-r7-cebu-city</loc>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>/lgu/ph-r11-davao-city</loc>
+    <loc>https://aksyonph.org/lgu/ph-r11-davao-city</loc>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
