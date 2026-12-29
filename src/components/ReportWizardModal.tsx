@@ -13,6 +13,7 @@ interface ReportWizardModalProps {
   lang: Lang;
   lgu: Lgu;
   lgus: Lgu[];
+  initialCategory?: CategoryId | null;
   existingReports: CivicReport[];
   pickedCoords: { lat: number; lng: number };
   onClose: () => void;
@@ -30,15 +31,16 @@ export const ReportWizardModal: React.FC<ReportWizardModalProps> = ({
   lang,
   lgu: initialLgu,
   lgus,
+  initialCategory = null,
   existingReports,
   pickedCoords,
   onClose,
   onCreated,
   onUpvoteExisting,
 }) => {
-  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [step, setStep] = useState<1 | 2 | 3>(initialCategory ? 2 : 1);
   const [selectedLguId, setSelectedLguId] = useState(initialLgu.id);
-  const [categoryId, setCategoryId] = useState<CategoryId>('pothole');
+  const [categoryId, setCategoryId] = useState<CategoryId>(initialCategory ?? 'pothole');
   const [barangay, setBarangay] = useState('');
   const [addressHint, setAddressHint] = useState('');
   const [title, setTitle] = useState('');
@@ -204,12 +206,12 @@ export const ReportWizardModal: React.FC<ReportWizardModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/45 backdrop-blur-[2px] p-0 sm:p-4">
-      <div className="w-full sm:max-w-[500px] max-h-[92dvh] bg-[#F6F5F1] rounded-t-3xl sm:rounded-3xl border border-[#15171A]/12 shadow-2xl flex flex-col overflow-hidden animate-sheet-in">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#F6F5F1] sm:bg-black/45 sm:backdrop-blur-[2px] p-0 sm:p-4">
+      <div className="w-full h-[100dvh] rounded-none pt-[env(safe-area-inset-top)] sm:h-auto sm:pt-0 sm:max-w-[500px] sm:max-h-[92dvh] sm:rounded-3xl bg-[#F6F5F1] border-0 sm:border sm:border-[#15171A]/12 sm:shadow-2xl flex flex-col overflow-hidden animate-page-in">
         <div className="flex items-center justify-between px-5 py-4 bg-white border-b border-[#15171A]/10">
           <div>
             <div className="text-[11px] font-semibold uppercase tracking-wider text-[#B45309]">
-              {step === 3 ? 'Success' : `Step ${step} of 2`}
+              {step === 3 ? 'Success' : step === 2 ? getCategoryLabel(categoryId, lang) : `Step ${step} of 2`}
             </div>
             <h2 className="font-head font-semibold text-[20px] text-[#15171A]">
               {step === 1 ? t(lang, 'wizardStep1') : step === 2 ? t(lang, 'wizardStep2') : t(lang, 'wizardSubmittedTitle')}
@@ -225,7 +227,7 @@ export const ReportWizardModal: React.FC<ReportWizardModalProps> = ({
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto overflow-x-hidden sheet-scroll p-5">
+        <div className="flex-1 overflow-y-auto overflow-x-hidden sheet-scroll p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
           {step === 1 && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {CATEGORIES.map((cat) => {
@@ -521,6 +523,7 @@ export const ReportWizardModal: React.FC<ReportWizardModalProps> = ({
           )}
         </div>
 
+        {step !== 1 && (
         <div className="px-5 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] bg-white border-t border-[#15171A]/10 flex items-center justify-end gap-2">
           {step === 2 && (
             <>
@@ -552,6 +555,7 @@ export const ReportWizardModal: React.FC<ReportWizardModalProps> = ({
             </button>
           )}
         </div>
+        )}
       </div>
     </div>
   );

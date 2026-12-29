@@ -20,6 +20,7 @@ import { ProgressModal } from './components/ProgressModal';
 import { WelcomeOverlay } from './components/WelcomeOverlay';
 import { BrandMenuModal, type InfoPageId, type MenuActionId } from './components/BrandMenuModal';
 import { InfoPageModal } from './components/InfoPageModal';
+import { GrabMobileHome } from './components/GrabMobileHome';
 
 const INFO_PAGES: InfoPageId[] = ['about', 'how-it-works', 'contribute', 'faq', 'terms', 'privacy'];
 const INFO_PAGE_TITLES: Record<InfoPageId, string> = {
@@ -46,6 +47,7 @@ export default function App() {
   const [mobileShowMap, setMobileShowMap] = useState(false);
 
   const [wizardOpen, setWizardOpen] = useState(initialPath === '/report');
+  const [wizardInitialCategory, setWizardInitialCategory] = useState<CategoryId | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [myReportsOpen, setMyReportsOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState(initialPath === '/admin');
@@ -452,22 +454,62 @@ export default function App() {
             </div>
           )}
 
-          <TopBar
-            lang={lang}
-            onToggleLang={() => setLang((prev) => (prev === 'tl' ? 'en' : 'tl'))}
-            onOpenMenu={() => setMenuOpen(true)}
-            onOpenMyReports={() => setMyReportsOpen(true)}
-            onOpenAdmin={() => {
-              setAdminOpen(true);
-              pushUrl('/admin');
-            }}
-            onOpenWizard={() => {
-              setPickedCoords({ lat: activeLgu.center_lat, lng: activeLgu.center_lng });
-              setWizardOpen(true);
-              pushUrl('/report');
-            }}
-            savedCount={getSavedReportRefs().length}
-          />
+          <div className={!mobileShowMap && !selectedReport ? 'hidden md:block' : ''}>
+            <TopBar
+              lang={lang}
+              onToggleLang={() => setLang((prev) => (prev === 'tl' ? 'en' : 'tl'))}
+              onOpenMenu={() => setMenuOpen(true)}
+              onOpenMyReports={() => setMyReportsOpen(true)}
+              onOpenAdmin={() => {
+                setAdminOpen(true);
+                pushUrl('/admin');
+              }}
+              onOpenWizard={() => {
+                setPickedCoords({ lat: activeLgu.center_lat, lng: activeLgu.center_lng });
+                setWizardOpen(true);
+                pushUrl('/report');
+              }}
+              savedCount={getSavedReportRefs().length}
+            />
+          </div>
+
+          {!mobileShowMap && !selectedReport && (
+            <GrabMobileHome
+              lang={lang}
+              activeLgu={activeLgu}
+              lguReports={lguReports}
+              filteredReports={filteredReports}
+              searchQuery={searchQuery}
+              onSearchChange={setSearchQuery}
+              categoryFilter={categoryFilter}
+              onCategoryChange={setCategoryFilter}
+              statusFilter={statusFilter}
+              onStatusChange={setStatusFilter}
+              savedCount={getSavedReportRefs().length}
+              onToggleLang={() => setLang((prev) => (prev === 'tl' ? 'en' : 'tl'))}
+              onOpenMenu={() => setMenuOpen(true)}
+              onOpenMyReports={() => setMyReportsOpen(true)}
+              onOpenAdmin={() => {
+                setAdminOpen(true);
+                pushUrl('/admin');
+              }}
+              onOpenPicker={() => setPickerOpen(true)}
+              onOpenMap={() => setMobileShowMap(true)}
+              onOpenProgress={() => setProgressOpen(true)}
+              onOpenWizard={(cat) => {
+                setWizardInitialCategory(cat ?? null);
+                setPickedCoords({ lat: activeLgu.center_lat, lng: activeLgu.center_lng });
+                setWizardOpen(true);
+                pushUrl('/report');
+              }}
+              onSelectReport={(report) => {
+                setSelectedReportId(report.id);
+                setMobileShowMap(false);
+                pushUrl(`/reports/${report.ref_code}`);
+              }}
+              onUpvote={handleUpvote}
+            />
+          )}
 
           {mobileShowMap && (
             <button
@@ -476,7 +518,7 @@ export default function App() {
               className="md:hidden fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-30 press flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#15171A] text-white text-[13.5px] font-semibold shadow-xl cursor-pointer"
             >
               <List className="w-4 h-4" />
-              <span>{t(lang, 'viewList')}</span>
+              <span>{lang === 'tl' ? 'Home' : 'Home'}</span>
             </button>
           )}
 
@@ -485,7 +527,7 @@ export default function App() {
               left-0 right-0 bottom-0 top-[calc(64px+env(safe-area-inset-top))] rounded-t-[24px] px-4 pt-3 pb-[env(safe-area-inset-bottom)]
               md:top-[76px] md:left-7 md:bottom-7 md:right-auto md:w-[432px] md:h-auto md:rounded-[26px] md:p-4
               flex flex-col
-              ${mobileShowMap ? 'translate-y-full md:translate-y-0' : 'translate-y-0'}
+              ${mobileShowMap || !selectedReport ? 'translate-y-full md:translate-y-0' : 'translate-y-0'}
             `}
           >
             {/* Subtle mobile grab handle */}
@@ -631,10 +673,12 @@ export default function App() {
           lang={lang}
           lgu={activeLgu}
           lgus={lgus}
+          initialCategory={wizardInitialCategory}
           existingReports={reports}
           pickedCoords={pickedCoords}
           onClose={() => {
             setWizardOpen(false);
+            setWizardInitialCategory(null);
             if (!selectedReportId) pushUrl(showWelcome ? '/' : `/lgu/${activeLgu.id}`);
           }}
           onCreated={handleReportCreated}
