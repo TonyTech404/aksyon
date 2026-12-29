@@ -15,6 +15,7 @@ interface MapCanvasProps {
   pickedCoords?: { lat: number; lng: number } | null;
   onPickCoords?: (coords: { lat: number; lng: number }) => void;
   onUserLocate?: (coords: { lat: number; lng: number }) => void;
+  userLocation?: { lat: number; lng: number } | null;
   showAllPins?: boolean;
 }
 
@@ -36,6 +37,7 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
   pickedCoords = null,
   onPickCoords,
   onUserLocate,
+  userLocation = null,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -48,6 +50,43 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
   const [locating, setLocating] = useState(false);
   const [locError, setLocError] = useState<string | null>(null);
 
+  const placeUserMarkerAndFly = (coords: { lat: number; lng: number }, forceNonWelcomePadding = false) => {
+    const map = mapRef.current;
+    if (!map) return;
+    if (!userMarkerRef.current) {
+      const el = document.createElement('div');
+      el.setAttribute('aria-label', 'Your exact location');
+      el.style.width = '18px';
+      el.style.height = '18px';
+      el.style.borderRadius = '9999px';
+      el.style.background = '#2563EB';
+      el.style.border = '3px solid #FFFFFF';
+      el.style.boxShadow = '0 0 0 7px rgba(37, 99, 235, 0.24), 0 4px 12px rgba(0, 0, 0, 0.22)';
+      userMarkerRef.current = new maplibregl.Marker({ element: el, anchor: 'center' })
+        .setLngLat([coords.lng, coords.lat])
+        .addTo(map);
+    } else {
+      userMarkerRef.current.setLngLat([coords.lng, coords.lat]);
+    }
+    const isDesktop = window.innerWidth >= 900;
+    map.flyTo({
+      center: [coords.lng, coords.lat],
+      zoom: 16,
+      padding:
+        isDesktop && (forceNonWelcomePadding || !showWelcome)
+          ? { left: 460, top: 80, right: 40, bottom: 40 }
+          : { left: 24, top: 72, right: 24, bottom: 80 },
+      duration: 900,
+      essential: true,
+    });
+  };
+
+  useEffect(() => {
+    if (!userLocation) return;
+    justLocatedRef.current = true;
+    placeUserMarkerAndFly(userLocation, true);
+  }, [userLocation]);
+
   const handleLocateMe = () => {
     if (!navigator.geolocation) {
       setLocError('Geolocation is not supported by this browser.');
@@ -59,35 +98,7 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-        const map = mapRef.current;
-        if (map) {
-          if (!userMarkerRef.current) {
-            const el = document.createElement('div');
-            el.setAttribute('aria-label', 'Your exact location');
-            el.style.width = '18px';
-            el.style.height = '18px';
-            el.style.borderRadius = '9999px';
-            el.style.background = '#2563EB';
-            el.style.border = '3px solid #FFFFFF';
-            el.style.boxShadow = '0 0 0 7px rgba(37, 99, 235, 0.24), 0 4px 12px rgba(0, 0, 0, 0.22)';
-            userMarkerRef.current = new maplibregl.Marker({ element: el, anchor: 'center' })
-              .setLngLat([coords.lng, coords.lat])
-              .addTo(map);
-          } else {
-            userMarkerRef.current.setLngLat([coords.lng, coords.lat]);
-          }
-          const isDesktop = window.innerWidth >= 900;
-          map.flyTo({
-            center: [coords.lng, coords.lat],
-            zoom: 16,
-            padding:
-              isDesktop && !showWelcome
-                ? { left: 460, top: 80, right: 40, bottom: 40 }
-                : { left: 24, top: 72, right: 24, bottom: 260 },
-            duration: 900,
-            essential: true,
-          });
-        }
+        placeUserMarkerAndFly(coords);
         justLocatedRef.current = true;
         onUserLocate?.(coords);
         setLocating(false);
@@ -97,7 +108,7 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
         setLocError('Location permission denied or unavailable.');
         setTimeout(() => setLocError(null), 3200);
       },
-      { enableHighAccuracy: true, timeout: 10000 }
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
     );
   };
 

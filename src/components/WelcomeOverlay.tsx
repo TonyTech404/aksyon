@@ -1,10 +1,12 @@
 import React from 'react';
-import { LocateFixed, MapPin } from 'lucide-react';
+import { Loader2, LocateFixed, MapPin } from 'lucide-react';
 import type { Lang } from '../lib/types';
 import { t } from '../lib/i18n';
 
 interface WelcomeOverlayProps {
   lang: Lang;
+  locating?: boolean;
+  locationError?: string | null;
   onUseLocation: () => void;
   onPickLgu: () => void;
   onOpenProgress: () => void;
@@ -12,6 +14,8 @@ interface WelcomeOverlayProps {
 
 export const WelcomeOverlay: React.FC<WelcomeOverlayProps> = ({
   lang,
+  locating = false,
+  locationError = null,
   onUseLocation,
   onPickLgu,
   onOpenProgress,
@@ -36,12 +40,27 @@ export const WelcomeOverlay: React.FC<WelcomeOverlayProps> = ({
         <div className="grid grid-cols-1 gap-2.5 sm:gap-3 pt-1 w-full sm:max-w-[360px]">
           <button
             type="button"
+            disabled={locating}
             onClick={onUseLocation}
-            className="press w-full whitespace-nowrap flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-[#C81E28] hover:bg-[#A91620] text-white text-[15.5px] font-semibold shadow-[0_10px_24px_rgba(200,30,40,0.28)] cursor-pointer"
+            className="press w-full whitespace-nowrap flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-[#C81E28] hover:bg-[#A91620] disabled:opacity-75 text-white text-[15.5px] font-semibold shadow-[0_10px_24px_rgba(200,30,40,0.28)] cursor-pointer disabled:cursor-wait"
           >
-            <LocateFixed className="w-4.5 h-4.5 shrink-0" />
-            {t(lang, 'useLocation')}
+            {locating ? (
+              <Loader2 className="w-4.5 h-4.5 shrink-0 animate-spin" />
+            ) : (
+              <LocateFixed className="w-4.5 h-4.5 shrink-0" />
+            )}
+            {locating
+              ? lang === 'tl'
+                ? 'Kinukuha ang location...'
+                : 'Finding your location...'
+              : t(lang, 'useLocation')}
           </button>
+
+          {locationError && (
+            <p className="text-[13px] leading-snug text-[#991B1B] bg-[#FEE2E2]/80 border border-[#C81E28]/20 rounded-xl px-3.5 py-2.5">
+              {locationError}
+            </p>
+          )}
 
           <button
             type="button"

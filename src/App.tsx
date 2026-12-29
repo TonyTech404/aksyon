@@ -58,6 +58,9 @@ export default function App() {
     lat: SEED_LGUS[0].center_lat,
     lng: SEED_LGUS[0].center_lng,
   });
+  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const [locatingWelcome, setLocatingWelcome] = useState(false);
+  const [welcomeLocationError, setWelcomeLocationError] = useState<string | null>(null);
 
   // Helper to update clean browser URL without full reload
   const pushUrl = (path: string, replace = false) => {
@@ -268,18 +271,45 @@ export default function App() {
   };
 
   const handleUseLocation = () => {
-    setShowWelcome(false);
-    pushUrl(`/lgu/${activeLgu.id}`);
-    if (!navigator.geolocation) return;
+    setWelcomeLocationError(null);
+    if (!navigator.geolocation) {
+      setWelcomeLocationError(
+        lang === 'tl'
+          ? 'Hindi supported ang GPS sa browser na ito. Pumili na lang ng lungsod o bayan sa ibaba.'
+          : 'Geolocation is not supported by this browser. Please pick your city or municipality below.'
+      );
+      return;
+    }
+    setLocatingWelcome(true);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        const nearest = findNearestLgu(pos.coords.latitude, pos.coords.longitude, lgus);
+        const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        const nearest = findNearestLgu(coords.lat, coords.lng, lgus);
+        setLocatingWelcome(false);
         setActiveLgu(nearest);
-        setPickedCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
-        pushUrl(`/lgu/${nearest.id}`, true);
+        setPickedCoords(coords);
+        setUserLocation(coords);
+        setMobileShowMap(true);
+        setShowWelcome(false);
+        pushUrl(`/lgu/${nearest.id}`);
       },
-      () => {},
-      { timeout: 6000 }
+      (err) => {
+        setLocatingWelcome(false);
+        if (err.code === err.PERMISSION_DENIED) {
+          setWelcomeLocationError(
+            lang === 'tl'
+              ? 'Na-block ang location permission. I-allow ito sa browser settings o pumili na lang ng lungsod/bayan.'
+              : 'Location permission denied. Allow it in your browser settings or pick your city/municipality below.'
+          );
+        } else {
+          setWelcomeLocationError(
+            lang === 'tl'
+              ? 'Hindi makuha ang exact location mo ngayon. Subukan ulit o pumili na lang ng lungsod/bayan.'
+              : 'Could not get your exact location right now. Try again or pick your city/municipality below.'
+          );
+        }
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
     );
   };
 
@@ -355,6 +385,7 @@ export default function App() {
         pickMode={wizardOpen}
         pickedCoords={pickedCoords}
         onPickCoords={setPickedCoords}
+        userLocation={userLocation}
         onUserLocate={(coords) => {
           setPickedCoords(coords);
           const nearest = findNearestLgu(coords.lat, coords.lng, lgus);
@@ -365,6 +396,8 @@ export default function App() {
       {showWelcome ? (
         <WelcomeOverlay
           lang={lang}
+          locating={locatingWelcome}
+          locationError={welcomeLocationError}
           onUseLocation={handleUseLocation}
           onPickLgu={() => setPickerOpen(true)}
           onOpenProgress={() => setProgressOpen(true)}
