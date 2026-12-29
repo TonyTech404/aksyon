@@ -26,47 +26,79 @@ interface InfoPageModalProps {
   onOpenProgress: () => void;
 }
 
-const PAGE_TITLES: Record<InfoPageId, { title: { tl: string; en: string }; subtitle: { tl: string; en: string } }> = {
+const PAGE_TITLES: Record<InfoPageId, { title: Record<Lang, string>; subtitle: Record<Lang, string> }> = {
   about: {
-    title: { tl: 'Tungkol sa AksyonPH', en: 'About AksyonPH' },
+    title: {
+      tl: 'Tungkol sa AksyonPH',
+      en: 'About AksyonPH',
+      il: 'Maipanggep iti AksyonPH',
+      bi: 'Bahin sa AksyonPH',
+    },
     subtitle: {
       tl: 'Independent at transparent na pag-report ng problema sa buong Pilipinas',
       en: 'Independent, transparent civic issue reporting for the Philippines',
+      il: 'Independent ken transparent a pag-report ti problema iti Pilipinas',
+      bi: 'Independent ug transparent nga pag-report sa problema sa Pilipinas',
     },
   },
   'how-it-works': {
-    title: { tl: 'Paano Ito Gumagana', en: 'How It Works' },
+    title: {
+      tl: 'Paano Ito Gumagana',
+      en: 'How It Works',
+      il: 'Kasano Daytoy Agandar',
+      bi: 'Unsaon Paggamit',
+    },
     subtitle: {
       tl: 'Mag-report ng sira o hazard in under a minute. Hindi kailangan ng account.',
       en: 'Report a hazard in under a minute. No account required.',
+      il: 'Ag-report ti dadael iti nababa ngem maysa a minuto. Di masapul ti account.',
+      bi: 'Pag-report og guba sulod sa usa ka minuto. Dili kinahanglan og account.',
     },
   },
   contribute: {
-    title: { tl: 'Paano Tumulong', en: 'How to Contribute' },
+    title: {
+      tl: 'Paano Tumulong',
+      en: 'How to Contribute',
+      il: 'Kasano Makatulong',
+      bi: 'Unsaon Pagtabang',
+    },
     subtitle: {
       tl: 'Residents, volunteers, LGU offices, at devs, lahat pwedeng makiisa',
       en: 'Every resident, volunteer, LGU office, and developer can help',
+      il: 'Residents, volunteers, LGU offices, ken devs, mabalin makipaset amin',
+      bi: 'Residents, volunteers, LGU offices, ug devs, tanan pwede motabang',
     },
   },
   faq: {
-    title: { tl: 'Mga Tanong (FAQs)', en: 'Frequently Asked Questions' },
+    title: {
+      tl: 'Mga Tanong (FAQs)',
+      en: 'Frequently Asked Questions',
+      il: 'Dagiti Saludsod (FAQs)',
+      bi: 'Mga Pangutana (FAQs)',
+    },
     subtitle: {
       tl: 'Tungkol sa privacy, reporting limits, verification, at LGU onboarding',
       en: 'Privacy, reporting limits, verification, and LGU onboarding',
+      il: 'Maipanggep iti privacy, limits, verification, ken LGU onboarding',
+      bi: 'Bahin sa privacy, limits, verification, ug LGU onboarding',
     },
   },
   terms: {
-    title: { tl: 'Terms of Use', en: 'Terms of Use' },
+    title: { tl: 'Terms of Use', en: 'Terms of Use', il: 'Terms of Use', bi: 'Terms of Use' },
     subtitle: {
       tl: 'Simple guidelines para manatiling safe, tapat, at helpful ang AksyonPH',
       en: 'Simple guidelines to keep AksyonPH safe, honest, and useful',
+      il: 'Simple a palagip tapno natalged ken pudno ti AksyonPH',
+      bi: 'Simple nga guidelines para safe, tinuod, ug helpful ang AksyonPH',
     },
   },
   privacy: {
-    title: { tl: 'Privacy Policy', en: 'Privacy Policy' },
+    title: { tl: 'Privacy Policy', en: 'Privacy Policy', il: 'Privacy Policy', bi: 'Privacy Policy' },
     subtitle: {
       tl: 'Ginawa talaga para safe at Zero-PII ang bawat citizen',
       en: 'Built from the ground up with Zero-PII anonymity for citizens',
+      il: 'Naaramid tapno safe ken Zero-PII ti tunggal citizen',
+      bi: 'Gihimo gyud para safe ug Zero-PII ang matag citizen',
     },
   },
 };
@@ -155,7 +187,7 @@ export const InfoPageModal: React.FC<InfoPageModalProps> = ({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label={meta.title[contentLang]}
+        aria-label={meta.title[lang]}
         onClick={(e) => e.stopPropagation()}
         className="w-full h-[100dvh] rounded-none pt-[env(safe-area-inset-top)] sm:h-auto sm:pt-0 sm:max-w-[680px] sm:max-h-[92dvh] sm:rounded-3xl bg-[#F6F5F1] border-0 sm:border sm:border-[#15171A]/12 sm:shadow-2xl flex flex-col overflow-hidden animate-page-in"
       >
@@ -173,9 +205,9 @@ export const InfoPageModal: React.FC<InfoPageModalProps> = ({
             </button>
             <div className="min-w-0">
               <h2 className="font-head font-bold text-[21px] leading-tight text-[#15171A]">
-                {meta.title[contentLang]}
+                {meta.title[lang]}
               </h2>
-              <p className="text-[13px] text-[#5F5C55] mt-0.5">{meta.subtitle[contentLang]}</p>
+              <p className="text-[13px] text-[#5F5C55] mt-0.5">{meta.subtitle[lang]}</p>
             </div>
           </div>
           <button

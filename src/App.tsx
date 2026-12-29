@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import { List, Map as MapIcon, Search } from 'lucide-react';
 import type { CategoryId, CivicReport, Lang, Lgu, PollVote } from './lib/types';
 import { CATEGORIES, getCategoryLabel } from './lib/categories';
@@ -12,15 +12,31 @@ import { TopBar } from './components/TopBar';
 import { SummaryCard } from './components/SummaryCard';
 import { ReportList } from './components/ReportList';
 import { ReportDetailSheet } from './components/ReportDetailSheet';
-import { ReportWizardModal } from './components/ReportWizardModal';
-import { LguPickerModal } from './components/LguPickerModal';
-import { MyReportsModal } from './components/MyReportsModal';
-import { AdminConsoleModal } from './components/AdminConsoleModal';
-import { ProgressModal } from './components/ProgressModal';
 import { WelcomeOverlay } from './components/WelcomeOverlay';
-import { BrandMenuModal, type InfoPageId, type MenuActionId } from './components/BrandMenuModal';
-import { InfoPageModal } from './components/InfoPageModal';
+import type { InfoPageId, MenuActionId } from './components/BrandMenuModal';
 import { GrabMobileHome } from './components/GrabMobileHome';
+
+const ReportWizardModal = React.lazy(() =>
+  import('./components/ReportWizardModal').then((m) => ({ default: m.ReportWizardModal }))
+);
+const LguPickerModal = React.lazy(() =>
+  import('./components/LguPickerModal').then((m) => ({ default: m.LguPickerModal }))
+);
+const MyReportsModal = React.lazy(() =>
+  import('./components/MyReportsModal').then((m) => ({ default: m.MyReportsModal }))
+);
+const AdminConsoleModal = React.lazy(() =>
+  import('./components/AdminConsoleModal').then((m) => ({ default: m.AdminConsoleModal }))
+);
+const ProgressModal = React.lazy(() =>
+  import('./components/ProgressModal').then((m) => ({ default: m.ProgressModal }))
+);
+const BrandMenuModal = React.lazy(() =>
+  import('./components/BrandMenuModal').then((m) => ({ default: m.BrandMenuModal }))
+);
+const InfoPageModal = React.lazy(() =>
+  import('./components/InfoPageModal').then((m) => ({ default: m.InfoPageModal }))
+);
 
 const INFO_PAGES: InfoPageId[] = ['about', 'how-it-works', 'contribute', 'faq', 'terms', 'privacy'];
 const INFO_PAGE_TITLES: Record<InfoPageId, string> = {
@@ -326,6 +342,7 @@ export default function App() {
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        const accuracyMeters = Math.round(pos.coords.accuracy || 0);
         void resolveExactLgu(coords).then((matched) => {
           setLocatingWelcome(false);
           setActiveLgu(matched);
@@ -333,6 +350,18 @@ export default function App() {
           setUserLocation(coords);
           setMobileShowMap(true);
           setShowWelcome(false);
+          if (accuracyMeters > 500) {
+            setApproxBanner(
+              lang === 'en'
+                ? `Low GPS accuracy (±${(accuracyMeters / 1000).toFixed(1)} km). Turn on Precise Location in your device Settings for exact city detection.`
+                : lang === 'il'
+                  ? `Saan nga eksakto ti GPS (±${(accuracyMeters / 1000).toFixed(1)} km). I-on ti Precise Location iti Settings para iti husto a lugar.`
+                  : lang === 'bi'
+                    ? `Dili sakto ang GPS (±${(accuracyMeters / 1000).toFixed(1)} km). I-on ang Precise Location sa Settings para sa saktong lugar.`
+                    : `Hindi exact ang GPS ng phone mo (±${(accuracyMeters / 1000).toFixed(1)} km). I-on ang Precise Location sa Settings para sa tamang lungsod/bayan.`
+            );
+            setTimeout(() => setApproxBanner(null), 8000);
+          }
           pushUrl(`/lgu/${matched.id}`);
         });
       },
@@ -665,6 +694,7 @@ export default function App() {
         </>
       )}
 
+      <Suspense fallback={null}>
       {wizardOpen && (
         <ReportWizardModal
           lang={lang}
@@ -781,6 +811,7 @@ export default function App() {
           }}
         />
       )}
+      </Suspense>
     </div>
   );
 }

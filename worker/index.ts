@@ -227,6 +227,71 @@ export default {
     }
 
     if (!pathname.startsWith('/api/')) {
+      // Inject dynamic Open Graph previews when sharing /reports/AKL-... on Facebook/Messenger/X/Viber
+      const shareMatch = request.method === 'GET' ? pathname.match(/^\/reports\/(AKL-[A-Za-z0-9-]+)$/i) : null;
+      if (shareMatch) {
+        const assetRes = await env.ASSETS.fetch(request);
+        const contentType = assetRes.headers.get('content-type') || '';
+        if (!assetRes.ok || !contentType.includes('text/html')) return assetRes;
+
+        try {
+          const refCode = shareMatch[1].toUpperCase();
+          const row = await env.DB.prepare(
+            `SELECT r.ref_code, r.title, r.barangay, r.description, l.name AS lgu_name,
+                    (SELECT p.r2_key FROM report_photos p WHERE p.report_id = r.id LIMIT 1) AS photo_key
+             FROM reports r
+             LEFT JOIN lgus l ON l.id = r.lgu_id
+             WHERE UPPER(r.ref_code) = ?
+             LIMIT 1`
+          )
+            .bind(refCode)
+            .first<{
+              ref_code: string;
+              title: string;
+              barangay: string;
+              description: string;
+              lgu_name: string | null;
+              photo_key: string | null;
+            }>();
+
+          if (row) {
+            const esc = (s: string) =>
+              s
+                .replace(/&/g, '&amp;')
+                .replace(/"/g, '&quot;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+            const ogTitle = esc(`${row.ref_code} — ${row.title} | AksyonPH`);
+            const ogDesc = esc(`${row.barangay}${row.lgu_name ? `, ${row.lgu_name}` : ''}: ${row.description}`.slice(0, 180));
+            const ogUrl = esc(`${url.origin}/reports/${row.ref_code}`);
+            const ogImg = esc(
+              row.photo_key
+                ? `${url.origin}/api/photos/${encodeURIComponent(row.photo_key)}`
+                : `${url.origin}/og-icon.png`
+            );
+
+            let html = await assetRes.text();
+            html = html
+              .replace(/<title>[^<]*<\/title>/i, `<title>${ogTitle}</title>`)
+              .replace(/<meta\s+name="description"\s+content="[^"]*"\s*\/?>/i, `<meta name="description" content="${ogDesc}" />`)
+              .replace(/<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:title" content="${ogTitle}" />`)
+              .replace(/<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:description" content="${ogDesc}" />`)
+              .replace(/<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:url" content="${ogUrl}" />`)
+              .replace(/<meta\s+property="og:image"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:image" content="${ogImg}" />`)
+              .replace(/<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/?>/i, `<meta name="twitter:title" content="${ogTitle}" />`)
+              .replace(/<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/?>/i, `<meta name="twitter:description" content="${ogDesc}" />`)
+              .replace(/<meta\s+name="twitter:image"\s+content="[^"]*"\s*\/?>/i, `<meta name="twitter:image" content="${ogImg}" />`);
+
+            const headers = new Headers(assetRes.headers);
+            headers.set('Cache-Control', 'public, max-age=60, s-maxage=300');
+            return new Response(html, { status: 200, headers });
+          }
+        } catch {
+          // Fall back silently to standard SPA HTML
+        }
+        return assetRes;
+      }
+
       return env.ASSETS.fetch(request);
     }
 

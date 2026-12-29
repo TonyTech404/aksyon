@@ -24,18 +24,20 @@ interface BrandMenuModalProps {
 
 const MENU_ITEMS: Array<{
   id: MenuActionId;
-  label: { tl: string; en: string; il?: string; bi?: string };
-  desc: { tl: string; en: string; il?: string; bi?: string };
+  label: Record<Lang, string>;
+  desc: Record<Lang, string>;
   icon: React.FC<{ className?: string }>;
   iconColor: string;
   iconBg: string;
 }> = [
   {
     id: 'home',
-    label: { tl: 'Home', en: 'Home' },
+    label: { tl: 'Home', en: 'Home', il: 'Home', bi: 'Home' },
     desc: {
       tl: 'Balik sa mapa ng Pilipinas (nakatago ang listahan)',
       en: 'Main Philippine map (Listahan hidden)',
+      il: 'Sublian ti mapa ti Pilipinas',
+      bi: 'Balik sa mapa sa Pilipinas',
     },
     icon: Home,
     iconColor: '#C81E28',
@@ -43,10 +45,17 @@ const MENU_ITEMS: Array<{
   },
   {
     id: 'about',
-    label: { tl: 'Tungkol sa AksyonPH', en: 'About AksyonPH' },
+    label: {
+      tl: 'Tungkol sa AksyonPH',
+      en: 'About AksyonPH',
+      il: 'Maipanggep iti AksyonPH',
+      bi: 'Bahin sa AksyonPH',
+    },
     desc: {
       tl: 'Mission, vision, at bakit namin ito ginawa',
       en: 'Mission, vision, and civic purpose',
+      il: 'Mission, vision, ken no apay inaramid mi daytoy',
+      bi: 'Mission, vision, ug nganong gihimo ni namo',
     },
     icon: Info,
     iconColor: '#B45309',
@@ -54,10 +63,17 @@ const MENU_ITEMS: Array<{
   },
   {
     id: 'how-it-works',
-    label: { tl: 'Paano Ito Gumagana', en: 'How It Works' },
+    label: {
+      tl: 'Paano Ito Gumagana',
+      en: 'How It Works',
+      il: 'Kasano Daytoy Agandar',
+      bi: 'Unsaon Paggamit',
+    },
     desc: {
       tl: 'Mula picture sa kalsada hanggang maayos na report',
       en: 'From street photo to verified resolution',
+      il: 'Manipud litrato agingga masimpa ti report',
+      bi: 'Gikan sa litrato hangtod maayo ang report',
     },
     icon: BookOpen,
     iconColor: '#075985',
@@ -65,10 +81,17 @@ const MENU_ITEMS: Array<{
   },
   {
     id: 'contribute',
-    label: { tl: 'Paano Tumulong', en: 'How to Contribute' },
+    label: {
+      tl: 'Paano Tumulong',
+      en: 'How to Contribute',
+      il: 'Kasano Makatulong',
+      bi: 'Unsaon Pagtabang',
+    },
     desc: {
       tl: 'Para sa citizens, barangay volunteers, LGUs at devs',
       en: 'Citizens, barangay volunteers, LGUs & devs',
+      il: 'Para kadagiti citizens, volunteers, LGUs ken devs',
+      bi: 'Para sa citizens, volunteers, LGUs ug devs',
     },
     icon: HandHeart,
     iconColor: '#166534',
@@ -76,10 +99,17 @@ const MENU_ITEMS: Array<{
   },
   {
     id: 'progress',
-    label: { tl: 'Nationwide Progress', en: 'Nationwide Progress' },
+    label: {
+      tl: 'Nationwide Progress',
+      en: 'Nationwide Progress',
+      il: 'Nationwide Progress',
+      bi: 'Nationwide Progress',
+    },
     desc: {
       tl: 'Active LGUs vs. naghihintay pa ng rep',
       en: 'Active LGUs vs. awaiting representatives',
+      il: 'Active nga LGUs vs. ur-urayen pay ti rep',
+      bi: 'Active nga LGUs vs. naghuwat pa og rep',
     },
     icon: BarChart3,
     iconColor: '#3730A3',
@@ -87,10 +117,17 @@ const MENU_ITEMS: Array<{
   },
   {
     id: 'faq',
-    label: { tl: 'Mga Tanong (FAQs)', en: 'FAQs' },
+    label: {
+      tl: 'Mga Tanong (FAQs)',
+      en: 'FAQs',
+      il: 'Dagiti Saludsod (FAQs)',
+      bi: 'Mga Pangutana (FAQs)',
+    },
     desc: {
       tl: 'Anonymity, photo privacy, rate limits at iba pa',
       en: 'Anonymity, photo privacy, rate limits & more',
+      il: 'Anonymity, photo privacy, rate limits ken dadduma pay',
+      bi: 'Anonymity, photo privacy, rate limits ug uban pa',
     },
     icon: HelpCircle,
     iconColor: '#9A3412',
@@ -98,10 +135,12 @@ const MENU_ITEMS: Array<{
   },
   {
     id: 'terms',
-    label: { tl: 'Terms of Use', en: 'Terms of Use' },
+    label: { tl: 'Terms of Use', en: 'Terms of Use', il: 'Terms of Use', bi: 'Terms of Use' },
     desc: {
       tl: 'Mga paalala para sa maayos at tapat na pag-report',
       en: 'Guidelines for responsible civic reporting',
+      il: 'Dagiti palagip para iti nasayaat ken pudno a report',
+      bi: 'Mga pahimangno para sa tarong ug tinuod nga report',
     },
     icon: FileCheck2,
     iconColor: '#3F3F46',
@@ -109,10 +148,12 @@ const MENU_ITEMS: Array<{
   },
   {
     id: 'privacy',
-    label: { tl: 'Privacy Policy', en: 'Privacy Policy' },
+    label: { tl: 'Privacy Policy', en: 'Privacy Policy', il: 'Privacy Policy', bi: 'Privacy Policy' },
     desc: {
       tl: 'Zero-PII design at pag-strip ng EXIF sa photos',
       en: 'Zero-PII design & EXIF stripping pledge',
+      il: 'Zero-PII design ken panangikkat ti EXIF kadagiti litrato',
+      bi: 'Zero-PII design ug pagtangtang sa EXIF sa mga litrato',
     },
     icon: Shield,
     iconColor: '#166534',

@@ -8,6 +8,7 @@ import { createReport } from '../lib/api';
 import { haversineKm } from '../lib/seedData';
 import { reverseGeocodeCoords } from '../lib/geocode';
 import { CategoryIcon } from './Icon';
+import { MiniPinMap } from './MiniPinMap';
 
 interface ReportWizardModalProps {
   lang: Lang;
@@ -349,6 +350,23 @@ export const ReportWizardModal: React.FC<ReportWizardModalProps> = ({
                   <span>{autofillNote}</span>
                 </div>
               )}
+
+              <MiniPinMap
+                coords={liveCoords}
+                onChange={(next) => {
+                  setLiveCoords(next);
+                  setAutofillNote(null);
+                }}
+                hintText={
+                  lang === 'en'
+                    ? 'Tap the map or drag the red pin to lock the exact spot.'
+                    : lang === 'il'
+                      ? 'I-tap ti mapa wenno i-drag ti nalabaga a pin iti eksakto a lugar.'
+                      : lang === 'bi'
+                        ? 'I-tap ang mapa o i-drag ang pula nga pin sa sakto nga lugar.'
+                        : 'I-tap ang mapa o i-drag ang pulang pin para i-lock ang eksaktong pwesto.'
+                }
+              />
 
               <div>
                 <label className="block text-[12.5px] font-semibold text-[#15171A] mb-1">{t(lang, 'wizardHeadline')} *</label>

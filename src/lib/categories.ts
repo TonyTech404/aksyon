@@ -43,12 +43,12 @@ export const CATEGORIES: CategoryMeta[] = [
   },
   {
     id: 'dumping',
-    label_tl: 'Ilegal na Tambak',
-    label_en: 'Illegal Dumping',
-    desc_tl: 'Itinambak na debris o tambak ng basura',
-    desc_en: 'Dumped debris or waste piles',
-    color: '#7C2D12',
-    bg: '#FED7AA',
+    label_tl: 'Sirang Tubo / Leak',
+    label_en: 'Water Leak / Pipe',
+    desc_tl: 'Tumatagas na tubo, baha sa kalsada, o walang tubig',
+    desc_en: 'Burst pipes, street leaks, or water supply issues',
+    color: '#0E7490',
+    bg: '#CFFAFE',
     icon: 'dump',
   },
   {
@@ -109,10 +109,10 @@ const EXTRA_LABELS: Record<CategoryId, { il: string; bi: string; desc_il: string
     desc_bi: 'Barado nga drainage o nagbaha',
   },
   dumping: {
-    il: 'Ilegal a Tambak',
-    bi: 'Ilegal nga Labay',
-    desc_il: 'Naiwara a debris wenno tambak ti basura',
-    desc_bi: 'Gilabay nga debris o tapok nga basura',
+    il: 'Dadael a Tubo / Leak',
+    bi: 'Guba nga Tubo / Leak',
+    desc_il: 'Agtultuloy nga agayus a tubo wenno awan danum',
+    desc_bi: 'Nagtulo nga tubo o walay agas nga tubig',
   },
   signage: {
     il: 'Trapiko / Karatula',

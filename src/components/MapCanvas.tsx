@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import maplibregl from 'maplibre-gl';
-import { LocateFixed, Loader2 } from 'lucide-react';
+import { Layers, LocateFixed, Loader2, Map as MapIcon } from 'lucide-react';
 import type { CivicReport, Lgu } from '../lib/types';
 import { STATUS_LABELS } from '../lib/i18n';
 import { CATEGORY_MAP } from '../lib/categories';
@@ -24,8 +24,33 @@ const PH_BOUNDS: [[number, number], [number, number]] = [
   [127.2, 21.1],
 ];
 
-// Crisp light-theme OpenFreeMap Positron vector style (no API key required)
-const LIGHT_MAP_STYLE = 'https://tiles.openfreemap.org/styles/positron';
+// Rich full-color OpenFreeMap Liberty vector style (no API key required)
+const LIBERTY_MAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
+
+// Free Esri World Imagery satellite raster style (no API key required)
+const SATELLITE_MAP_STYLE: maplibregl.StyleSpecification = {
+  version: 8,
+  sources: {
+    'esri-satellite': {
+      type: 'raster',
+      tiles: [
+        'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+      ],
+      tileSize: 256,
+      attribution: 'Satellite: Esri, Maxar, Earthstar Geographics',
+      maxzoom: 19,
+    },
+  },
+  layers: [
+    {
+      id: 'esri-satellite-layer',
+      type: 'raster',
+      source: 'esri-satellite',
+      minzoom: 0,
+      maxzoom: 22,
+    },
+  ],
+};
 
 export const MapCanvas: React.FC<MapCanvasProps> = ({
   lgu,
@@ -49,6 +74,16 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
   const onPickCoordsRef = useRef(onPickCoords);
   const [locating, setLocating] = useState(false);
   const [locError, setLocError] = useState<string | null>(null);
+  const [mapMode, setMapMode] = useState<'street' | 'satellite'>('street');
+
+  const toggleMapMode = () => {
+    const next = mapMode === 'street' ? 'satellite' : 'street';
+    setMapMode(next);
+    const map = mapRef.current;
+    if (map) {
+      map.setStyle(next === 'satellite' ? SATELLITE_MAP_STYLE : LIBERTY_MAP_STYLE);
+    }
+  };
 
   const placeUserMarkerAndFly = (coords: { lat: number; lng: number }, forceNonWelcomePadding = false) => {
     const map = mapRef.current;
@@ -126,7 +161,7 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
     const isDesktop = window.innerWidth >= 900;
     const map = new maplibregl.Map({
       container: containerRef.current,
-      style: LIGHT_MAP_STYLE,
+      style: LIBERTY_MAP_STYLE,
       center: [122.0, 12.6],
       zoom: 5.1,
       attributionControl: { compact: true },
@@ -309,6 +344,19 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
           className="press w-[34px] h-[34px] rounded-xl bg-white/95 hover:bg-white border border-[#15171A]/12 shadow-[0_6px_20px_rgba(17,20,24,0.08)] flex items-center justify-center text-[#15171A] hover:text-[#2563EB] cursor-pointer disabled:opacity-60"
         >
           {locating ? <Loader2 className="w-4 h-4 animate-spin text-[#2563EB]" /> : <LocateFixed className="w-4 h-4" />}
+        </button>
+        <button
+          type="button"
+          onClick={toggleMapMode}
+          title={mapMode === 'satellite' ? 'Switch to Street Map' : 'Switch to Satellite View'}
+          aria-label={mapMode === 'satellite' ? 'Switch to Street Map' : 'Switch to Satellite View'}
+          className={`press w-[34px] h-[34px] rounded-xl border shadow-[0_6px_20px_rgba(17,20,24,0.08)] flex items-center justify-center cursor-pointer ${
+            mapMode === 'satellite'
+              ? 'bg-[#15171A] text-white border-[#15171A]'
+              : 'bg-white/95 hover:bg-white text-[#15171A] border-[#15171A]/12 hover:text-[#C81E28]'
+          }`}
+        >
+          {mapMode === 'satellite' ? <MapIcon className="w-4 h-4" /> : <Layers className="w-4 h-4" />}
         </button>
         {locError && (
           <div className="px-3 py-1.5 rounded-xl bg-[#15171A]/90 text-white text-[12px] font-medium shadow-lg whitespace-nowrap">

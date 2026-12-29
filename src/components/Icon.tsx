@@ -1,7 +1,7 @@
 import React from 'react';
 import {
-  AlertTriangle,
   Construction,
+  Droplets,
   Footprints,
   LightbulbOff,
   Signpost,
@@ -27,7 +27,7 @@ export const CategoryIcon: React.FC<CategoryIconProps> = ({ id, className = 'w-4
     case 'drainage':
       return <Waves className={className} />;
     case 'dumping':
-      return <AlertTriangle className={className} />;
+      return <Droplets className={className} />;
     case 'signage':
       return <Signpost className={className} />;
     case 'sidewalk':

@@ -54,7 +54,10 @@ export const ReportDetailSheet: React.FC<ReportDetailSheetProps> = ({
     }
   };
 
-  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${report.lat},${report.lng}`;
+  const streetViewUrl = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${report.lat},${report.lng}`;
+  const satDelta = 0.0018;
+  const satPreviewUrl = `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=${report.lng - satDelta},${report.lat - satDelta * 0.55},${report.lng + satDelta},${report.lat + satDelta * 0.55}&bboxSR=4326&imageSR=3857&size=680,320&format=jpg&f=image`;
+  const hasPhotos = (report.photos?.length ?? 0) > 0;
 
   return (
     <div className="flex flex-col h-full animate-sheet-in">
@@ -101,7 +104,7 @@ export const ReportDetailSheet: React.FC<ReportDetailSheetProps> = ({
               style={{ color: status.color, backgroundColor: status.bg }}
             >
               <span className="w-2 h-2 rounded-full" style={{ backgroundColor: status.dot }} />
-              {lang === 'tl' ? status.tl : status.en}
+              {status[lang]}
             </span>
           </div>
 
@@ -130,13 +133,23 @@ export const ReportDetailSheet: React.FC<ReportDetailSheetProps> = ({
           </button>
 
           <a
-            href={mapsUrl}
+            href={`https://www.google.com/maps/search/?api=1&query=${report.lat},${report.lng}`}
             target="_blank"
             rel="noreferrer"
             className="press flex flex-col items-center justify-center gap-1 py-2.5 px-1 rounded-xl border border-[#15171A]/12 bg-white text-[#15171A] hover:bg-[#F6F5F1] text-[12px] font-semibold"
           >
             <Navigation className="w-4 h-4 text-[#B45309]" />
             <span>{t(lang, 'directions')}</span>
+          </a>
+
+          <a
+            href={streetViewUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="press flex flex-col items-center justify-center gap-1 py-2.5 px-1 rounded-xl border border-[#15171A]/12 bg-white text-[#15171A] hover:bg-[#F6F5F1] text-[12px] font-semibold"
+          >
+            <ExternalLink className="w-4 h-4 text-[#075985]" />
+            <span>Street View</span>
           </a>
 
           <button
@@ -147,17 +160,30 @@ export const ReportDetailSheet: React.FC<ReportDetailSheetProps> = ({
             <Share2 className="w-4 h-4 text-[#5F5C55]" />
             <span>{copied ? t(lang, 'copied') : t(lang, 'share')}</span>
           </button>
+        </div>
 
+        {!hasPhotos && (
           <a
-            href={mapsUrl}
+            href={streetViewUrl}
             target="_blank"
             rel="noreferrer"
-            className="press flex flex-col items-center justify-center gap-1 py-2.5 px-1 rounded-xl border border-[#15171A]/12 bg-white text-[#15171A] hover:bg-[#F6F5F1] text-[12px] font-semibold"
+            className="block relative rounded-2xl overflow-hidden border border-[#15171A]/10 bg-[#EAE7DF] group"
           >
-            <ExternalLink className="w-4 h-4 text-[#5F5C55]" />
-            <span>Maps</span>
+            <img
+              src={satPreviewUrl}
+              alt={`Satellite view of ${report.barangay}, ${report.lgu_name}`}
+              loading="lazy"
+              className="w-full h-[156px] object-cover group-hover:scale-[1.02] transition-transform duration-300"
+            />
+            <span
+              aria-hidden="true"
+              className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-[#C81E28] border-2 border-white shadow-[0_0_0_5px_rgba(200,30,40,0.28)]"
+            />
+            <span className="absolute left-2.5 bottom-2.5 px-2.5 py-1 rounded-full bg-black/65 backdrop-blur-sm text-white text-[11px] font-medium">
+              Satellite view · Esri
+            </span>
           </a>
-        </div>
+        )}
 
         <div className="bg-white rounded-2xl border border-[#15171A]/10 p-4">
           <p className="text-[15px] leading-relaxed text-[#15171A]/90">{report.description}</p>
