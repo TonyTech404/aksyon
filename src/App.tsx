@@ -454,7 +454,7 @@ export default function App() {
             </div>
           )}
 
-          <div className={!mobileShowMap && !selectedReport ? 'hidden md:block' : ''}>
+          <div className={!mobileShowMap ? 'hidden md:block' : ''}>
             <TopBar
               lang={lang}
               onToggleLang={() => setLang((prev) => nextLang(prev))}
@@ -523,15 +523,12 @@ export default function App() {
           )}
 
           <aside
-            className={`fixed z-20 sheet-glass transition-transform duration-300 ease-out
-              left-0 right-0 bottom-0 top-[calc(64px+env(safe-area-inset-top))] rounded-t-[24px] px-4 pt-3 pb-[env(safe-area-inset-bottom)]
-              md:top-[76px] md:left-7 md:bottom-7 md:right-auto md:w-[432px] md:h-auto md:rounded-[26px] md:p-4
-              flex flex-col
+            className={`fixed transition-transform duration-300 ease-out flex flex-col
+              left-0 right-0 bottom-0 top-0 z-40 bg-[#F6F5F1] rounded-none px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))]
+              md:z-20 md:sheet-glass md:top-[76px] md:left-7 md:bottom-7 md:right-auto md:w-[432px] md:h-auto md:rounded-[26px] md:p-4
               ${mobileShowMap || !selectedReport ? 'translate-y-full md:translate-y-0' : 'translate-y-0'}
             `}
           >
-            {/* Subtle mobile grab handle */}
-            <div className="md:hidden w-10 h-1 rounded-full bg-[#15171A]/18 mx-auto mb-2.5 shrink-0" />
             {selectedReport ? (
               <ReportDetailSheet
                 report={selectedReport}

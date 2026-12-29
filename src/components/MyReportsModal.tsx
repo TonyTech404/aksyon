@@ -30,8 +30,14 @@ export const MyReportsModal: React.FC<MyReportsModalProps> = ({ lang, reports, o
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/45 backdrop-blur-[2px] p-0 sm:p-4">
-      <div className="w-full sm:max-w-[440px] max-h-[82dvh] bg-[#F6F5F1] rounded-t-3xl sm:rounded-3xl border border-[#15171A]/12 shadow-2xl flex flex-col overflow-hidden animate-sheet-in">
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#F6F5F1] sm:bg-black/45 sm:backdrop-blur-[2px] p-0 sm:p-4"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full h-[100dvh] rounded-none pt-[env(safe-area-inset-top)] sm:h-auto sm:pt-0 sm:max-w-[440px] sm:max-h-[82dvh] sm:rounded-3xl bg-[#F6F5F1] border-0 sm:border sm:border-[#15171A]/12 sm:shadow-2xl flex flex-col overflow-hidden animate-page-in"
+      >
         <div className="flex items-center justify-between px-5 py-4 bg-white border-b border-[#15171A]/10">
           <div>
             <h2 className="font-head font-semibold text-[20px] text-[#15171A]">{t(lang, 'myReports')}</h2>
