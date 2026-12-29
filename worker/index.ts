@@ -243,6 +243,33 @@ export default {
         return json({ ok: true, service: 'AksyonPH API', maxImageBytes });
       }
 
+      // GET /api/geo — zero-cost, zero-storage approximate region/city fallback from Cloudflare edge headers
+      // Used only if a visitor declines or cannot obtain browser GPS so they don't fall back to QC.
+      if (pathname === '/api/geo' && request.method === 'GET') {
+        const cf = (request as Request & { cf?: Record<string, unknown> }).cf;
+        const lat = cf?.latitude !== undefined ? Number(cf.latitude) : NaN;
+        const lng = cf?.longitude !== undefined ? Number(cf.longitude) : NaN;
+        const country = typeof cf?.country === 'string' ? cf.country : null;
+        const city = typeof cf?.city === 'string' ? cf.city : null;
+        const region = typeof cf?.region === 'string' ? cf.region : null;
+        const inPhBounds =
+          Number.isFinite(lat) && Number.isFinite(lng) && lat >= 4.0 && lat <= 21.5 && lng >= 116.0 && lng <= 127.5;
+
+        if (!inPhBounds || (country && country !== 'PH')) {
+          return json(
+            { ok: false, lat: null, lng: null, city: null, region: null, country },
+            200,
+            { 'Cache-Control': 'private, no-store' }
+          );
+        }
+
+        return json(
+          { ok: true, lat, lng, city, region, country: country || 'PH' },
+          200,
+          { 'Cache-Control': 'private, no-store' }
+        );
+      }
+
       // GET /api/lgus — optimized single aggregate + Cloudflare Edge Cache (10 min TTL)
       // Avoids running 2 x 1,634 correlated subqueries on every visitor load!
       if (pathname === '/api/lgus' && request.method === 'GET') {

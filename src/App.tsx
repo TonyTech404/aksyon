@@ -3,7 +3,7 @@ import { List, Map as MapIcon, Search } from 'lucide-react';
 import type { CategoryId, CivicReport, Lang, Lgu, PollVote } from './lib/types';
 import { CATEGORIES, getCategoryLabel } from './lib/categories';
 import { t } from './lib/i18n';
-import { fetchLgus, fetchReports, submitPollVote, toggleUpvote } from './lib/api';
+import { fetchApproximateLocation, fetchLgus, fetchReports, submitPollVote, toggleUpvote } from './lib/api';
 import { findNearestLgu, SEED_LGUS } from './lib/seedData';
 import { getSavedReportRefs } from './lib/deviceToken';
 import { MapCanvas } from './components/MapCanvas';
@@ -61,6 +61,7 @@ export default function App() {
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [locatingWelcome, setLocatingWelcome] = useState(false);
   const [welcomeLocationError, setWelcomeLocationError] = useState<string | null>(null);
+  const [approxBanner, setApproxBanner] = useState<string | null>(null);
 
   // Helper to update clean browser URL without full reload
   const pushUrl = (path: string, replace = false) => {
@@ -270,17 +271,44 @@ export default function App() {
     pushUrl(`/${action}`);
   };
 
-  const handleUseLocation = () => {
-    setWelcomeLocationError(null);
-    if (!navigator.geolocation) {
-      setWelcomeLocationError(
+  const applyApproxFallback = async (gpsDenied: boolean) => {
+    const approx = await fetchApproximateLocation();
+    setLocatingWelcome(false);
+    if (approx) {
+      const nearest = findNearestLgu(approx.lat, approx.lng, lgus);
+      setActiveLgu(nearest);
+      setPickedCoords({ lat: nearest.center_lat, lng: nearest.center_lng });
+      setUserLocation(null);
+      setMobileShowMap(true);
+      setShowWelcome(false);
+      setApproxBanner(
         lang === 'tl'
-          ? 'Hindi supported ang GPS sa browser na ito. Pumili na lang ng lungsod o bayan sa ibaba.'
-          : 'Geolocation is not supported by this browser. Please pick your city or municipality below.'
+          ? `Tinatayang area lang ito (${nearest.name}) base sa network mo. I-tap ang "Palitan" kung iba ang LGU mo.`
+          : `Approximate area (${nearest.name}) based on your network. Tap "Change" if this isn't your LGU.`
       );
+      setTimeout(() => setApproxBanner(null), 6500);
+      pushUrl(`/lgu/${nearest.id}`);
       return;
     }
+    setWelcomeLocationError(
+      gpsDenied
+        ? lang === 'tl'
+          ? 'Na-block ang location permission. I-allow ito sa browser settings o pumili na lang ng lungsod/bayan.'
+          : 'Location permission denied. Allow it in your browser settings or pick your city/municipality below.'
+        : lang === 'tl'
+          ? 'Hindi makuha ang exact location mo ngayon. Subukan ulit o pumili na lang ng lungsod/bayan.'
+          : 'Could not get your exact location right now. Try again or pick your city/municipality below.'
+    );
+  };
+
+  const handleUseLocation = () => {
+    setWelcomeLocationError(null);
+    setApproxBanner(null);
     setLocatingWelcome(true);
+    if (!navigator.geolocation) {
+      void applyApproxFallback(false);
+      return;
+    }
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
@@ -294,20 +322,7 @@ export default function App() {
         pushUrl(`/lgu/${nearest.id}`);
       },
       (err) => {
-        setLocatingWelcome(false);
-        if (err.code === err.PERMISSION_DENIED) {
-          setWelcomeLocationError(
-            lang === 'tl'
-              ? 'Na-block ang location permission. I-allow ito sa browser settings o pumili na lang ng lungsod/bayan.'
-              : 'Location permission denied. Allow it in your browser settings or pick your city/municipality below.'
-          );
-        } else {
-          setWelcomeLocationError(
-            lang === 'tl'
-              ? 'Hindi makuha ang exact location mo ngayon. Subukan ulit o pumili na lang ng lungsod/bayan.'
-              : 'Could not get your exact location right now. Try again or pick your city/municipality below.'
-          );
-        }
+        void applyApproxFallback(err.code === err.PERMISSION_DENIED);
       },
       { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
     );
@@ -404,6 +419,20 @@ export default function App() {
         />
       ) : (
         <>
+          {approxBanner && (
+            <div className="fixed top-[max(4.5rem,calc(env(safe-area-inset-top)+3.75rem))] left-1/2 -translate-x-1/2 z-40 max-w-[92vw] sm:max-w-[460px] bg-[#15171A] text-white text-[12.5px] leading-snug px-4 py-2.5 rounded-2xl shadow-xl flex items-center gap-2.5 animate-page-in">
+              <span>{approxBanner}</span>
+              <button
+                type="button"
+                onClick={() => setApproxBanner(null)}
+                aria-label="Dismiss"
+                className="shrink-0 text-white/70 hover:text-white font-semibold cursor-pointer"
+              >
+                ×
+              </button>
+            </div>
+          )}
+
           <TopBar
             lang={lang}
             onToggleLang={() => setLang((prev) => (prev === 'tl' ? 'en' : 'tl'))}

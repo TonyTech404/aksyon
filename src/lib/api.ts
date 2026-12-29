@@ -34,6 +34,40 @@ function generateLocalRef(): string {
 const LGUS_CACHE_KEY = 'aksyon_lgu_psgc_cache_v1';
 const LGUS_CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes client cache (saves D1 reads!)
 
+export interface ApproximateGeo {
+  lat: number;
+  lng: number;
+  city: string | null;
+  region: string | null;
+  country: string | null;
+}
+
+export async function fetchApproximateLocation(): Promise<ApproximateGeo | null> {
+  try {
+    const res = await fetch('/api/geo', { cache: 'no-store' });
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      ok?: boolean;
+      lat?: number | null;
+      lng?: number | null;
+      city?: string | null;
+      region?: string | null;
+      country?: string | null;
+    };
+    if (!data.ok || typeof data.lat !== 'number' || typeof data.lng !== 'number') return null;
+    if (!Number.isFinite(data.lat) || !Number.isFinite(data.lng)) return null;
+    return {
+      lat: data.lat,
+      lng: data.lng,
+      city: data.city ?? null,
+      region: data.region ?? null,
+      country: data.country ?? null,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function fetchLgus(): Promise<Lgu[]> {
   try {
     const cachedRaw = sessionStorage.getItem(LGUS_CACHE_KEY);
