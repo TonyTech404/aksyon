@@ -7,7 +7,7 @@ compatibility_flags = ["nodejs_compat"]
 directory = "./dist"
 binding = "ASSETS"
 not_found_handling = "single-page-application"
-run_worker_first = ["/api/*"]
+run_worker_first = ["/api/*", "/reports/*"]
 
 # Cloudflare D1 Database (create with: wrangler d1 create aksyon-lgu-db)
 [[d1_databases]]
