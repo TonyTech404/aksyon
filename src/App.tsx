@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { List, Map as MapIcon, Search } from 'lucide-react';
 import type { CategoryId, CivicReport, Lang, Lgu, PollVote } from './lib/types';
 import { CATEGORIES, getCategoryLabel } from './lib/categories';
-import { t } from './lib/i18n';
+import { nextLang, t } from './lib/i18n';
 import { fetchApproximateLocation, fetchLgus, fetchReports, submitPollVote, toggleUpvote } from './lib/api';
 import { findNearestLgu, SEED_LGUS } from './lib/seedData';
 import { reverseGeocodeCoords } from './lib/geocode';
@@ -457,7 +457,7 @@ export default function App() {
           <div className={!mobileShowMap && !selectedReport ? 'hidden md:block' : ''}>
             <TopBar
               lang={lang}
-              onToggleLang={() => setLang((prev) => (prev === 'tl' ? 'en' : 'tl'))}
+              onToggleLang={() => setLang((prev) => nextLang(prev))}
               onOpenMenu={() => setMenuOpen(true)}
               onOpenMyReports={() => setMyReportsOpen(true)}
               onOpenAdmin={() => {
@@ -486,7 +486,7 @@ export default function App() {
               statusFilter={statusFilter}
               onStatusChange={setStatusFilter}
               savedCount={getSavedReportRefs().length}
-              onToggleLang={() => setLang((prev) => (prev === 'tl' ? 'en' : 'tl'))}
+              onToggleLang={() => setLang((prev) => nextLang(prev))}
               onOpenMenu={() => setMenuOpen(true)}
               onOpenMyReports={() => setMyReportsOpen(true)}
               onOpenAdmin={() => {

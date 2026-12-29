@@ -83,12 +83,12 @@ export const ReportList: React.FC<ReportListProps> = ({ reports, lang, selectedI
                   style={{ color: status.color, backgroundColor: status.bg }}
                 >
                   <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: status.dot }} />
-                  {lang === 'tl' ? status.tl : status.en}
+                  {status[lang]}
                 </span>
 
                 <span className="inline-flex items-center gap-1 text-[12px] text-[#5F5C55]">
                   <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: citizen.dot }} />
-                  {lang === 'tl' ? citizen.tl : citizen.en}
+                  {citizen[lang]}
                 </span>
               </div>
             </div>

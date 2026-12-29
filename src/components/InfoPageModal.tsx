@@ -144,7 +144,8 @@ export const InfoPageModal: React.FC<InfoPageModalProps> = ({
 }) => {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const meta = PAGE_TITLES[page];
-  const isTl = lang === 'tl';
+  const contentLang: 'tl' | 'en' = lang === 'en' ? 'en' : 'tl';
+  const isTl = contentLang === 'tl';
 
   return (
     <div
@@ -154,7 +155,7 @@ export const InfoPageModal: React.FC<InfoPageModalProps> = ({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label={meta.title[lang]}
+        aria-label={meta.title[contentLang]}
         onClick={(e) => e.stopPropagation()}
         className="w-full h-[100dvh] rounded-none pt-[env(safe-area-inset-top)] sm:h-auto sm:pt-0 sm:max-w-[680px] sm:max-h-[92dvh] sm:rounded-3xl bg-[#F6F5F1] border-0 sm:border sm:border-[#15171A]/12 sm:shadow-2xl flex flex-col overflow-hidden animate-page-in"
       >
@@ -172,9 +173,9 @@ export const InfoPageModal: React.FC<InfoPageModalProps> = ({
             </button>
             <div className="min-w-0">
               <h2 className="font-head font-bold text-[21px] leading-tight text-[#15171A]">
-                {meta.title[lang]}
+                {meta.title[contentLang]}
               </h2>
-              <p className="text-[13px] text-[#5F5C55] mt-0.5">{meta.subtitle[lang]}</p>
+              <p className="text-[13px] text-[#5F5C55] mt-0.5">{meta.subtitle[contentLang]}</p>
             </div>
           </div>
           <button
@@ -392,7 +393,7 @@ export const InfoPageModal: React.FC<InfoPageModalProps> = ({
                       onClick={() => setOpenFaq(isOpen ? null : idx)}
                       className="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left cursor-pointer hover:bg-[#F6F5F1]"
                     >
-                      <span className="font-semibold text-[15px] text-[#15171A]">{item.q[lang]}</span>
+                      <span className="font-semibold text-[15px] text-[#15171A]">{item.q[contentLang]}</span>
                       <ChevronDown
                         className={`w-4 h-4 text-[#5F5C55] shrink-0 transition-transform ${
                           isOpen ? 'rotate-180' : ''
@@ -400,7 +401,7 @@ export const InfoPageModal: React.FC<InfoPageModalProps> = ({
                       />
                     </button>
                     {isOpen && (
-                      <div className="px-4 pb-4 text-[14px] text-[#5F5C55] leading-relaxed">{item.a[lang]}</div>
+                      <div className="px-4 pb-4 text-[14px] text-[#5F5C55] leading-relaxed">{item.a[contentLang]}</div>
                     )}
                   </div>
                 );

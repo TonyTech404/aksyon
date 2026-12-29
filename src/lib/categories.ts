@@ -83,16 +83,71 @@ export const CATEGORIES: CategoryMeta[] = [
   },
 ];
 
+const EXTRA_LABELS: Record<CategoryId, { il: string; bi: string; desc_il: string; desc_bi: string }> = {
+  garbage: {
+    il: 'Di Nakolekta a Basura',
+    bi: 'Wala Makolekta nga Basura',
+    desc_il: 'Napno a basurahan wenno di naala a basura',
+    desc_bi: 'Nag-awas nga basurahan o wala na-collect',
+  },
+  pothole: {
+    il: 'Abut / Dadael a Kalsada',
+    bi: 'Lungag / Guba nga Dalan',
+    desc_il: 'Adalem nga abut, rengngat, wenno nargaay',
+    desc_bi: 'Lalom nga lungag, liki, o nahugno',
+  },
+  streetlight: {
+    il: 'Dadael a Streetlight',
+    bi: 'Guba nga Streetlight',
+    desc_il: 'Nasipnget a kalsada wenno agkiddem a silaw',
+    desc_bi: 'Ngitngit nga dalan o nagkidlap nga suga',
+  },
+  drainage: {
+    il: 'Nasera a Kanal / Layus',
+    bi: 'Bara nga Kanal / Baha',
+    desc_il: 'Nasera a kanal wenno aglayus no agtudo',
+    desc_bi: 'Barado nga drainage o nagbaha',
+  },
+  dumping: {
+    il: 'Ilegal a Tambak',
+    bi: 'Ilegal nga Labay',
+    desc_il: 'Naiwara a debris wenno tambak ti basura',
+    desc_bi: 'Gilabay nga debris o tapok nga basura',
+  },
+  signage: {
+    il: 'Trapiko / Karatula',
+    bi: 'Traffic / Signage',
+    desc_il: 'Dadael a sign wenno pukaw a linia ti kalsada',
+    desc_bi: 'Guba nga sign o hanap nga linya sa dalan',
+  },
+  sidewalk: {
+    il: 'Bangketa / Manhole',
+    bi: 'Sidewalk / Manhole',
+    desc_il: 'Naburak a bangketa wenno nakalukat a manhole',
+    desc_bi: 'Guba nga sidewalk o abli nga manhole',
+  },
+  other: {
+    il: 'Sabali a Problema',
+    bi: 'Ubang Problema',
+    desc_il: 'Kayo, parke, wenno sabali a peggad',
+    desc_bi: 'Kahoy, parke, o ubang kuyaw',
+  },
+};
+
 export const CATEGORY_MAP: Record<CategoryId, CategoryMeta> = Object.fromEntries(
   CATEGORIES.map((c) => [c.id, c])
 ) as Record<CategoryId, CategoryMeta>;
 
 export function getCategoryLabel(id: CategoryId, lang: Lang): string {
   const c = CATEGORY_MAP[id];
+  if (lang === 'il') return EXTRA_LABELS[id].il;
+  if (lang === 'bi') return EXTRA_LABELS[id].bi;
   return lang === 'tl' ? c.label_tl : c.label_en;
 }
 
 export function getCategoryDesc(id: CategoryId, lang: Lang): string {
   const c = CATEGORY_MAP[id];
+  if (lang === 'il') return EXTRA_LABELS[id].desc_il;
+  if (lang === 'bi') return EXTRA_LABELS[id].desc_bi;
   return lang === 'tl' ? c.desc_tl : c.desc_en;
 }

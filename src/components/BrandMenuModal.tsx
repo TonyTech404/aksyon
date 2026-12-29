@@ -24,8 +24,8 @@ interface BrandMenuModalProps {
 
 const MENU_ITEMS: Array<{
   id: MenuActionId;
-  label: { tl: string; en: string };
-  desc: { tl: string; en: string };
+  label: { tl: string; en: string; il?: string; bi?: string };
+  desc: { tl: string; en: string; il?: string; bi?: string };
   icon: React.FC<{ className?: string }>;
   iconColor: string;
   iconBg: string;
@@ -179,9 +179,9 @@ export const BrandMenuModal: React.FC<BrandMenuModalProps> = ({ lang, onClose, o
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="font-semibold text-[14.5px] text-[#15171A] group-hover:text-[#C81E28] transition-colors">
-                    {item.label[lang]}
+                    {item.label[lang] ?? item.label.tl}
                   </div>
-                  <div className="text-[12px] text-[#5F5C55] truncate">{item.desc[lang]}</div>
+                  <div className="text-[12px] text-[#5F5C55] truncate">{item.desc[lang] ?? item.desc.tl}</div>
                 </div>
                 <ChevronRight className="w-4 h-4 text-[#5F5C55]/70 shrink-0" />
               </button>

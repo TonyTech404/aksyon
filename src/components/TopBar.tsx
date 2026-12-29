@@ -1,7 +1,7 @@
 import React from 'react';
 import { ChevronDown, FileText, Globe, Plus, ShieldCheck } from 'lucide-react';
 import type { Lang } from '../lib/types';
-import { t } from '../lib/i18n';
+import { LANG_NAMES, t } from '../lib/i18n';
 
 interface TopBarProps {
   lang: Lang;
@@ -73,8 +73,8 @@ export const TopBar: React.FC<TopBarProps> = ({
           title="Switch language"
         >
           <Globe className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#5F5C55] shrink-0" />
-          <span className="hidden sm:inline">{lang === 'tl' ? 'Taglish' : 'English'}</span>
-          <span className="sm:hidden">{lang === 'tl' ? 'TL' : 'EN'}</span>
+          <span className="hidden sm:inline">{LANG_NAMES[lang].full}</span>
+          <span className="sm:hidden">{LANG_NAMES[lang].short}</span>
         </button>
 
         <button

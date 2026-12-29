@@ -1,4 +1,4 @@
-export type Lang = 'tl' | 'en';
+export type Lang = 'tl' | 'en' | 'il' | 'bi';
 
 export type CategoryId =
   | 'garbage'

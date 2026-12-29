@@ -1,9 +1,28 @@
 import type { CitizenStatus, Lang, OfficialStatus } from './types';
 
-export const STATUS_LABELS: Record<OfficialStatus, { tl: string; en: string; color: string; bg: string; dot: string }> = {
+export const LANG_ORDER: Lang[] = ['tl', 'en', 'il', 'bi'];
+
+export const LANG_NAMES: Record<Lang, { short: string; full: string }> = {
+  tl: { short: 'TL', full: 'Taglish' },
+  en: { short: 'EN', full: 'English' },
+  il: { short: 'IL', full: 'Ilocano' },
+  bi: { short: 'BI', full: 'Bisaya' },
+};
+
+export function nextLang(current: Lang): Lang {
+  const idx = LANG_ORDER.indexOf(current);
+  return LANG_ORDER[(idx + 1) % LANG_ORDER.length];
+}
+
+export const STATUS_LABELS: Record<
+  OfficialStatus,
+  { tl: string; en: string; il: string; bi: string; color: string; bg: string; dot: string }
+> = {
   awaiting_lgu_rep: {
     tl: 'Hinihintay ang LGU Rep',
     en: 'Awaiting LGU Rep',
+    il: 'Ur-urayen ti LGU Rep',
+    bi: 'Naghuwat sa LGU Rep',
     color: '#9A3412',
     bg: '#FFEDD5',
     dot: '#EA580C',
@@ -11,6 +30,8 @@ export const STATUS_LABELS: Record<OfficialStatus, { tl: string; en: string; col
   submitted: {
     tl: 'Na-submit',
     en: 'Submitted',
+    il: 'Nai-submit',
+    bi: 'Na-submit',
     color: '#991B1B',
     bg: '#FEE2E2',
     dot: '#C81E28',
@@ -18,6 +39,8 @@ export const STATUS_LABELS: Record<OfficialStatus, { tl: string; en: string; col
   assigned: {
     tl: 'Na-assign na',
     en: 'Assigned',
+    il: 'Nai-assignen',
+    bi: 'Na-assign na',
     color: '#B45309',
     bg: '#FEF3C7',
     dot: '#D97706',
@@ -25,6 +48,8 @@ export const STATUS_LABELS: Record<OfficialStatus, { tl: string; en: string; col
   in_progress: {
     tl: 'Inaaksyunan',
     en: 'In Progress',
+    il: 'Matartarimaan',
+    bi: 'Giatiman na',
     color: '#075985',
     bg: '#E0F2FE',
     dot: '#0284C7',
@@ -32,6 +57,8 @@ export const STATUS_LABELS: Record<OfficialStatus, { tl: string; en: string; col
   resolved: {
     tl: 'Naayos na',
     en: 'Resolved',
+    il: 'Nasimpaen',
+    bi: 'Naayo na',
     color: '#166534',
     bg: '#DCFCE7',
     dot: '#16A34A',
@@ -39,22 +66,51 @@ export const STATUS_LABELS: Record<OfficialStatus, { tl: string; en: string; col
   rejected: {
     tl: 'Na-dismiss / Duplicate',
     en: 'Dismissed',
+    il: 'Nai-dismiss / Kapada',
+    bi: 'Na-dismiss / Duplicate',
     color: '#52525B',
     bg: '#F4F4F5',
     dot: '#71717A',
   },
 };
 
-export const CITIZEN_STATUS_LABELS: Record<CitizenStatus, { tl: string; en: string; dot: string }> = {
-  unverified: { tl: 'Wala pang check', en: 'No citizen check yet', dot: '#9CA3AF' },
-  confirmed_open: { tl: 'Kumpirmadong open', en: 'Confirmed still open', dot: '#C81E28' },
-  mixed: { tl: 'Halo-halong ulat', en: 'Mixed citizen reports', dot: '#EA580C' },
-  confirmed_fixed: { tl: 'Kumpirmadong ayos', en: 'Confirmed fixed', dot: '#16A34A' },
+export const CITIZEN_STATUS_LABELS: Record<
+  CitizenStatus,
+  { tl: string; en: string; il: string; bi: string; dot: string }
+> = {
+  unverified: {
+    tl: 'Wala pang check',
+    en: 'No citizen check yet',
+    il: 'Awan pay nag-check',
+    bi: 'Wala pay ni-check',
+    dot: '#9CA3AF',
+  },
+  confirmed_open: {
+    tl: 'Kumpirmadong open',
+    en: 'Confirmed still open',
+    il: 'Adda pay latta',
+    bi: 'Naa pa gihapon',
+    dot: '#C81E28',
+  },
+  mixed: {
+    tl: 'Halo-halong ulat',
+    en: 'Mixed citizen reports',
+    il: 'Naglaok a report',
+    bi: 'Sagol-sagol nga report',
+    dot: '#EA580C',
+  },
+  confirmed_fixed: {
+    tl: 'Kumpirmadong ayos',
+    en: 'Confirmed fixed',
+    il: 'Nasimpa metten',
+    bi: 'Confirmed naayo na',
+    dot: '#16A34A',
+  },
 };
 
 const dict = {
   tl: {
-    tagline: 'I-report ang sira, baha, ilaw, at basura sa inyong barangay — anonymous at kita ng lahat.',
+    tagline: 'I-report ang sira, baha, ilaw, at basura sa inyong barangay, anonymous at kita ng lahat.',
     useLocation: 'Gamitin ang location ko',
     pickLgu: 'Pumili ng lungsod / bayan',
     ourProgress: 'Nationwide progress',
@@ -63,7 +119,7 @@ const dict = {
     adminPortal: 'LGU Admin',
     tabNearby: 'Malapit',
     tabMyLgu: 'LGU Ko',
-    searchPlaceholder: 'Hanapin ang street, barangay, o AKL- code',
+    searchPlaceholder: 'Hanapin ang street o barangay',
     change: 'Palitan',
     all: 'Lahat',
     open: 'Open',
@@ -120,7 +176,7 @@ const dict = {
     done: 'Tapos na',
   },
   en: {
-    tagline: 'Report potholes, outages, floods, and waste in your barangay — anonymous and transparent.',
+    tagline: 'Report potholes, outages, floods, and waste in your barangay, anonymous and open to all.',
     useLocation: 'Use my location',
     pickLgu: 'Pick my city / municipality',
     ourProgress: 'Nationwide progress',
@@ -129,7 +185,7 @@ const dict = {
     adminPortal: 'LGU Admin',
     tabNearby: 'Nearby',
     tabMyLgu: 'My LGU',
-    searchPlaceholder: 'Search street, barangay, or AKL- code',
+    searchPlaceholder: 'Search street or barangay',
     change: 'Change',
     all: 'All',
     open: 'Open',
@@ -185,6 +241,138 @@ const dict = {
     copied: 'Copied!',
     done: 'Done',
   },
+  il: {
+    tagline: 'I-report ti dadael, layus, silaw, ken basura iti barangay yo, anonymous ken makita ti amin.',
+    useLocation: 'Usaren ti lokasion ko',
+    pickLgu: 'Piliin ti siudad / ili',
+    ourProgress: 'Nationwide progress',
+    myReports: 'Dagiti report ko',
+    reportIssue: 'Ag-report',
+    adminPortal: 'LGU Admin',
+    tabNearby: 'Asideg',
+    tabMyLgu: 'LGU Ko',
+    searchPlaceholder: 'Biroken ti street wenno barangay',
+    change: 'Sukatan',
+    all: 'Amin',
+    open: 'Open',
+    inProgress: 'Matartarimaan',
+    resolved: 'Nasimpa',
+    awaitingRep: 'Awaiting Rep',
+    reportsCount: 'report',
+    resolutionRate: 'Resolution rate',
+    activeLguBadge: 'Verified LGU Rep',
+    awaitingRepBadge: 'Awaiting LGU Rep',
+    awaitingRepDesc: 'Makita latta iti mapa dagiti report bayat nga ur-urayen ti verified admin ti LGU.',
+    missionBannerTitle: 'Kasapulan ti tulong ditoy nga area',
+    missionBannerSub: 'nga open report ti kasapulan ti litrato wenno check.',
+    emptyListTitle: 'Awan ti nasarakan a report',
+    emptyListSub: 'Padasen a baliwan ti filter wenno ag-submit ti baro a report.',
+    footerNotice: 'Anonymous reporting · Di masapul ti account · Cloudflare D1 & R2 powered',
+    viewMap: 'Mapa',
+    viewList: 'Listaan',
+    back: 'Sublian',
+    directions: 'Direksion',
+    upvote: 'Siak met',
+    upvoted: 'Na-upvote',
+    photo: 'Litrato',
+    share: 'I-share',
+    pollQuestion: 'Adda pay laeng daytoy?',
+    pollFixed: 'Nasimpaen',
+    pollOpen: 'Adda pay',
+    pollWorse: 'Kimmaro',
+    pollThanks: 'Salamat! Nailista ti anonymous check mo.',
+    officialVsCitizen: 'Official LGU Status vs. Citizen Check',
+    timelineTitle: 'Status Timeline',
+    recordTitle: 'Detalye ti Report',
+    photosTitle: 'Photo Evidence',
+    noPhotosYet: 'Awan pay litrato. Mabalin ka agikabil ti compressed photo (max 250 KB).',
+    wizardTitle: 'Ag-submit ti Anonymous Report',
+    wizardStep1: 'Ania a problema ti nakitam?',
+    wizardStep2: 'Lokasion, detalye ken litrato',
+    wizardPinNote: 'I-tap wenno i-drag ti mapa tapno mai-lock ti eksakto a lugar.',
+    wizardBarangay: 'Barangay',
+    wizardAddress: 'Street / landmark (optional)',
+    wizardHeadline: 'Ababa a titulo',
+    wizardDesc: 'Ania ti mapaspasamak',
+    wizardDateSeen: 'Kaano nakita?',
+    wizardPhotosLabel: 'Dagiti litrato (max 250 KB kada maysa, auto-WebP)',
+    wizardPhotoWide: 'Wide view',
+    wizardPhotoCloseup: 'Close-up',
+    wizardPhotoLandmark: 'Landmark / sign',
+    wizardPrivacy: 'Awan nagan, email, wenno numero a kasapulan. Maikkat ti EXIF/GPS sakbay mai-upload.',
+    wizardSubmit: 'I-submit a Anonymous',
+    wizardSubmittedTitle: 'Nai-submiten ti report mo!',
+    wizardSubmittedSub: 'I-save ti reference code tapno ma-check mo uray kaano.',
+    copyCode: 'Kopiaen ti code',
+    copied: 'Nakopian!',
+    done: 'Nalpasen',
+  },
+  bi: {
+    tagline: 'I-report ang guba, baha, suga, ug basura sa inyong barangay, anonymous ug makita sa tanan.',
+    useLocation: 'Gamita akong location',
+    pickLgu: 'Pili og syudad / lungsod',
+    ourProgress: 'Nationwide progress',
+    myReports: 'Akong mga report',
+    reportIssue: 'Mag-report',
+    adminPortal: 'LGU Admin',
+    tabNearby: 'Duol',
+    tabMyLgu: 'Akong LGU',
+    searchPlaceholder: 'Pangita og street o barangay',
+    change: 'Ilisi',
+    all: 'Tanan',
+    open: 'Open',
+    inProgress: 'Giatiman',
+    resolved: 'Naayo',
+    awaitingRep: 'Awaiting Rep',
+    reportsCount: 'report',
+    resolutionRate: 'Resolution rate',
+    activeLguBadge: 'Verified LGU Rep',
+    awaitingRepBadge: 'Awaiting LGU Rep',
+    awaitingRepDesc: 'Makita gihapon sa mapa ang mga report samtang naghuwat pa og verified LGU admin.',
+    missionBannerTitle: 'Tabang og check ani nga area',
+    missionBannerSub: 'ka open report ang kinahanglan og litrato o check.',
+    emptyListTitle: 'Walay nakit-an nga report',
+    emptyListSub: 'Sulayi og ilis ang filter o pag-submit og bag-ong report.',
+    footerNotice: 'Anonymous reporting · Dili kinahanglan og account · Cloudflare D1 & R2 powered',
+    viewMap: 'Mapa',
+    viewList: 'Lista',
+    back: 'Balik',
+    directions: 'Direksyon',
+    upvote: 'Ako pud',
+    upvoted: 'Na-upvote',
+    photo: 'Litrato',
+    share: 'I-share',
+    pollQuestion: 'Naa pa ba ni?',
+    pollFixed: 'Naayo na',
+    pollOpen: 'Naa pa',
+    pollWorse: 'Migrabe',
+    pollThanks: 'Salamat! Na-save na imong anonymous check.',
+    officialVsCitizen: 'Official LGU Status vs. Citizen Check',
+    timelineTitle: 'Status Timeline',
+    recordTitle: 'Detalye sa Report',
+    photosTitle: 'Photo Evidence',
+    noPhotosYet: 'Wala pay litrato. Pwede ka magbutang og compressed photo (max 250 KB).',
+    wizardTitle: 'Mag-submit og Anonymous Report',
+    wizardStep1: 'Unsa nga problema imong nakit-an?',
+    wizardStep2: 'Location, detalye ug litrato',
+    wizardPinNote: 'I-tap o i-drag ang mapa aron ma-lock ang sakto nga lugar.',
+    wizardBarangay: 'Barangay',
+    wizardAddress: 'Street / landmark (optional)',
+    wizardHeadline: 'Mubo nga title',
+    wizardDesc: 'Unsa ang nahitabo',
+    wizardDateSeen: 'Kanus-a nakit-an?',
+    wizardPhotosLabel: 'Mga litrato (max 250 KB matag usa, auto-WebP)',
+    wizardPhotoWide: 'Wide view',
+    wizardPhotoCloseup: 'Close-up',
+    wizardPhotoLandmark: 'Landmark / sign',
+    wizardPrivacy: 'Walay ngalan, email, o cellphone nga pangayoon. Tangtangon ang EXIF/GPS before i-upload.',
+    wizardSubmit: 'I-submit nga Anonymous',
+    wizardSubmittedTitle: 'Na-submit na imong report!',
+    wizardSubmittedSub: 'I-save ning reference code para ma-check nimo bisan kanus-a.',
+    copyCode: 'Kopyaha ang code',
+    copied: 'Nakopya na!',
+    done: 'Human na',
+  },
 } as const;
 
 export function t(lang: Lang, key: keyof (typeof dict)['en']): string {
@@ -194,9 +382,22 @@ export function t(lang: Lang, key: keyof (typeof dict)['en']): string {
 export function formatRelativeTime(iso: string, lang: Lang): string {
   const diffMs = Date.now() - new Date(iso).getTime();
   const mins = Math.max(1, Math.floor(diffMs / 60000));
-  if (mins < 60) return lang === 'tl' ? `${mins}m nakaraan` : `${mins}m ago`;
+  if (mins < 60) {
+    if (lang === 'en') return `${mins}m ago`;
+    if (lang === 'il') return `${mins}m ti napalabas`;
+    if (lang === 'bi') return `${mins}m ang milabay`;
+    return `${mins}m nakaraan`;
+  }
   const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return lang === 'tl' ? `${hrs}h nakaraan` : `${hrs}h ago`;
+  if (hrs < 24) {
+    if (lang === 'en') return `${hrs}h ago`;
+    if (lang === 'il') return `${hrs}h ti napalabas`;
+    if (lang === 'bi') return `${hrs}h ang milabay`;
+    return `${hrs}h nakaraan`;
+  }
   const days = Math.floor(hrs / 24);
-  return lang === 'tl' ? `${days}d nakaraan` : `${days}d ago`;
+  if (lang === 'en') return `${days}d ago`;
+  if (lang === 'il') return `${days}d ti napalabas`;
+  if (lang === 'bi') return `${days}d ang milabay`;
+  return `${days}d nakaraan`;
 }
