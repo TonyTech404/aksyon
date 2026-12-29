@@ -270,11 +270,11 @@ export default {
         );
       }
 
-      // GET /api/lgus — optimized single aggregate + Cloudflare Edge Cache (10 min TTL)
-      // Avoids running 2 x 1,634 correlated subqueries on every visitor load!
+      // GET /api/lgus — optimized single aggregate + Cloudflare Edge Cache (6h TTL, purged on admin changes)
+      // Avoids running 2 x 1,634 correlated subqueries or re-reading all 1,634 rows on every visitor load!
       if (pathname === '/api/lgus' && request.method === 'GET') {
         const cache = caches.default;
-        const cacheKey = new Request(url.toString(), { method: 'GET' });
+        const cacheKey = new Request(`${url.origin}/api/lgus`, { method: 'GET' });
         const cached = await cache.match(cacheKey);
         if (cached) return cached;
 
@@ -306,7 +306,7 @@ export default {
         const response = json(
           { lgus },
           200,
-          { 'Cache-Control': 'public, max-age=300, s-maxage=600, stale-while-revalidate=3600' }
+          { 'Cache-Control': 'public, max-age=1800, s-maxage=21600, stale-while-revalidate=86400' }
         );
         await cache.put(cacheKey, response.clone());
         return response;
@@ -816,6 +816,7 @@ export default {
           env.DB.prepare(`UPDATE lgus SET admin_status = 'active' WHERE id = ?`).bind(body.lguId),
         ]);
 
+        await caches.default.delete(new Request(`${url.origin}/api/lgus`, { method: 'GET' }));
         return json({ ok: true, id, clerk_user_id: clerkUserId }, 201);
       }
 
@@ -846,6 +847,7 @@ export default {
           await env.DB.prepare(`UPDATE lgus SET admin_status = 'awaiting_rep' WHERE id = ?`)
             .bind(existing.lgu_id)
             .run();
+          await caches.default.delete(new Request(`${url.origin}/api/lgus`, { method: 'GET' }));
         }
 
         return json({ ok: true });
