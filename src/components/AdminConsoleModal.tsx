@@ -467,8 +467,8 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-[2px] p-0 sm:p-5">
-      <div className="w-full max-w-[960px] h-[94dvh] sm:h-[88dvh] bg-[#F6F5F1] rounded-t-3xl sm:rounded-3xl border border-[#15171A]/12 shadow-2xl flex flex-col overflow-hidden animate-sheet-in">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#F6F5F1] sm:bg-black/50 sm:backdrop-blur-[2px] p-0 sm:p-5">
+      <div className="w-full h-[100dvh] rounded-none pt-[env(safe-area-inset-top)] sm:pt-0 sm:max-w-[960px] sm:h-[88dvh] bg-[#F6F5F1] sm:rounded-3xl border-0 sm:border sm:border-[#15171A]/12 sm:shadow-2xl flex flex-col overflow-hidden animate-page-in">
         {/* Top Modal Header */}
         <div className="flex items-center justify-between px-5 py-4 bg-white border-b border-[#15171A]/10">
           <div className="flex items-center gap-2.5 min-w-0">

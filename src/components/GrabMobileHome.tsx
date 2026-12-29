@@ -238,9 +238,9 @@ export const GrabMobileHome: React.FC<GrabMobileHomeProps> = ({
   }
 
   return (
-    <div className="md:hidden fixed inset-0 z-20 bg-[#F6F5F1] overflow-y-auto sheet-scroll">
+    <div className="md:hidden fixed inset-0 z-20 h-[100dvh] bg-[#F6F5F1] overflow-hidden overscroll-none flex flex-col">
       {/* Grab-style Red Header */}
-      <div className="bg-gradient-to-br from-[#C81E28] via-[#B41922] to-[#8F121B] text-white px-4 pt-[max(0.85rem,env(safe-area-inset-top))] pb-9">
+      <div className="shrink-0 bg-gradient-to-br from-[#C81E28] via-[#B41922] to-[#8F121B] text-white px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-8">
         {/* Top Action Row */}
         <div className="flex items-center justify-between gap-2">
           <button
@@ -317,7 +317,7 @@ export const GrabMobileHome: React.FC<GrabMobileHomeProps> = ({
       </div>
 
       {/* Overlapping Grab-style Search Pill */}
-      <div className="px-4 -mt-5 relative z-10">
+      <div className="shrink-0 px-4 -mt-5 relative z-10">
         <div className="flex items-center gap-2 bg-white rounded-2xl shadow-[0_8px_24px_rgba(21,23,26,0.10)] border border-[#15171A]/8 pl-3.5 pr-2 py-2">
           <Search className="w-4.5 h-4.5 text-[#C81E28] shrink-0" />
           <input
@@ -356,10 +356,10 @@ export const GrabMobileHome: React.FC<GrabMobileHomeProps> = ({
       </div>
 
       {/* Main Content */}
-      <div className="px-4 pt-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] space-y-5">
+      <div className="flex-1 min-h-0 px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] flex flex-col justify-between gap-3">
         {/* 4×2 Grab-style Category Shortcut Grid */}
         <section>
-          <div className="flex items-center justify-between mb-2.5">
+          <div className="flex items-center justify-between mb-2">
             <h2 className="font-head font-semibold text-[15px] text-[#15171A]">
               {isTl ? 'Anong problema?' : 'Report Categories'}
             </h2>
@@ -373,7 +373,7 @@ export const GrabMobileHome: React.FC<GrabMobileHomeProps> = ({
               </button>
             )}
           </div>
-          <div className="grid grid-cols-4 gap-2.5">
+          <div className="grid grid-cols-4 gap-2">
             {CATEGORIES.map((cat) => {
               const Icon = CAT_ICON[cat.id];
               const active = categoryFilter === cat.id;
@@ -385,19 +385,19 @@ export const GrabMobileHome: React.FC<GrabMobileHomeProps> = ({
                     onCategoryChange(cat.id);
                     setReportsPageOpen(true);
                   }}
-                  className={`press flex flex-col items-center gap-1.5 py-2.5 px-1 rounded-2xl bg-white border transition-all cursor-pointer ${
+                  className={`press flex flex-col items-center gap-1 py-2 px-1 rounded-2xl bg-white border transition-all cursor-pointer ${
                     active
                       ? 'border-[#C81E28] ring-2 ring-[#C81E28]/15 shadow-sm'
                       : 'border-[#15171A]/8'
                   }`}
                 >
                   <span
-                    className="w-11 h-11 rounded-2xl flex items-center justify-center"
+                    className="w-10 h-10 rounded-xl flex items-center justify-center"
                     style={{ backgroundColor: cat.bg, color: cat.color }}
                   >
-                    <Icon className="w-5 h-5" />
+                    <Icon className="w-[18px] h-[18px]" />
                   </span>
-                  <span className="text-[11.5px] font-semibold text-[#15171A] leading-tight text-center">
+                  <span className="text-[11px] font-semibold text-[#15171A] leading-tight text-center">
                     {CAT_SHORT[cat.id][lang]}
                   </span>
                 </button>
@@ -458,7 +458,7 @@ export const GrabMobileHome: React.FC<GrabMobileHomeProps> = ({
                 {t(lang, 'ourProgress')} →
               </button>
             </div>
-            <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1 -mx-4 px-4">
+            <div className="flex gap-3 overflow-x-auto overscroll-x-contain no-scrollbar pb-1 -mx-4 px-4">
               {trending.map((r) => {
                 const st = STATUS_LABELS[r.official_status];
                 return (
