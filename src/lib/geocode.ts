@@ -1,4 +1,5 @@
 import type { Lgu } from './types';
+import { haversineKm } from './seedData';
 
 export interface ReverseGeocodeResult {
   lgu: Lgu | null;
@@ -14,20 +15,49 @@ function normalizeName(value: string): string {
     .trim();
 }
 
-function matchLguByName(candidates: string[], lgus: Lgu[]): Lgu | null {
+function matchLguByName(
+  candidates: string[],
+  lgus: Lgu[],
+  lat: number,
+  lng: number,
+  provinceHint?: string | null
+): Lgu | null {
   const cleanCandidates = candidates.map(normalizeName).filter(Boolean);
   if (cleanCandidates.length === 0) return null;
 
+  const pickClosest = (matches: Lgu[]): Lgu | null => {
+    if (matches.length === 0) return null;
+    if (matches.length === 1) return matches[0];
+    // Prefer matching province hint if duplicate municipality names exist (e.g., San Fernando, Alaminos)
+    const normProv = provinceHint ? normalizeName(provinceHint) : '';
+    const provMatches = normProv
+      ? matches.filter((m) => normalizeName(m.province).includes(normProv) || normProv.includes(normalizeName(m.province)))
+      : [];
+    const pool = provMatches.length > 0 ? provMatches : matches;
+    let best = pool[0];
+    let bestDist = Infinity;
+    for (const m of pool) {
+      const d = haversineKm(lat, lng, m.center_lat, m.center_lng);
+      if (d < bestDist) {
+        bestDist = d;
+        best = m;
+      }
+    }
+    return best;
+  };
+
   for (const cand of cleanCandidates) {
-    const exact = lgus.find((l) => normalizeName(l.name) === cand);
-    if (exact) return exact;
+    const exact = lgus.filter((l) => normalizeName(l.name) === cand);
+    const chosen = pickClosest(exact);
+    if (chosen) return chosen;
   }
   for (const cand of cleanCandidates) {
-    const partial = lgus.find((l) => {
+    const partial = lgus.filter((l) => {
       const n = normalizeName(l.name);
       return n.length > 3 && (n.includes(cand) || cand.includes(n));
     });
-    if (partial) return partial;
+    const chosen = pickClosest(partial);
+    if (chosen) return chosen;
   }
   return null;
 }
@@ -35,17 +65,28 @@ function matchLguByName(candidates: string[], lgus: Lgu[]): Lgu | null {
 export async function reverseGeocodeCoords(
   lat: number,
   lng: number,
-  lgus: Lgu[]
+  lgus: Lgu[],
+  timeoutMs = 3500
 ): Promise<ReverseGeocodeResult> {
   const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(
     lat
   )}&lon=${encodeURIComponent(lng)}&zoom=18&addressdetails=1`;
 
-  const res = await fetch(url, {
-    headers: {
-      Accept: 'application/json',
-    },
-  });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      headers: {
+        Accept: 'application/json',
+      },
+      signal: controller.signal,
+    });
+  } catch {
+    return { lgu: null, barangay: null, streetHint: null };
+  } finally {
+    clearTimeout(timer);
+  }
 
   if (!res.ok) {
     return { lgu: null, barangay: null, streetHint: null };
@@ -57,14 +98,15 @@ export async function reverseGeocodeCoords(
   };
   const addr = data.address || {};
 
-  // Match City / Municipality against all 1,634 PSGC LGUs
+  // Match City / Municipality against all 1,634 PSGC LGUs (preferring province match & closest pin)
   const cityCandidates = [
     addr.city,
     addr.town,
     addr.municipality,
     addr.city_district,
   ].filter(Boolean) as string[];
-  const matchedLgu = matchLguByName(cityCandidates, lgus);
+  const provinceHint = addr.province || addr.state || null;
+  const matchedLgu = matchLguByName(cityCandidates, lgus, lat, lng, provinceHint);
 
   // Extract Barangay (OpenStreetMap PH uses suburb, village, quarter, or neighbourhood)
   const rawBarangay = addr.quarter || addr.village || addr.suburb || addr.neighbourhood || null;

@@ -5,6 +5,7 @@ import { CATEGORIES, getCategoryLabel } from './lib/categories';
 import { t } from './lib/i18n';
 import { fetchApproximateLocation, fetchLgus, fetchReports, submitPollVote, toggleUpvote } from './lib/api';
 import { findNearestLgu, SEED_LGUS } from './lib/seedData';
+import { reverseGeocodeCoords } from './lib/geocode';
 import { getSavedReportRefs } from './lib/deviceToken';
 import { MapCanvas } from './components/MapCanvas';
 import { TopBar } from './components/TopBar';
@@ -301,6 +302,17 @@ export default function App() {
     );
   };
 
+  const resolveExactLgu = async (coords: { lat: number; lng: number }): Promise<Lgu> => {
+    const nearest = findNearestLgu(coords.lat, coords.lng, lgus);
+    try {
+      const geo = await reverseGeocodeCoords(coords.lat, coords.lng, lgus, 2200);
+      if (geo.lgu) return geo.lgu;
+    } catch {
+      // fall back to nearest LGU center pin
+    }
+    return nearest;
+  };
+
   const handleUseLocation = () => {
     setWelcomeLocationError(null);
     setApproxBanner(null);
@@ -312,14 +324,15 @@ export default function App() {
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-        const nearest = findNearestLgu(coords.lat, coords.lng, lgus);
-        setLocatingWelcome(false);
-        setActiveLgu(nearest);
-        setPickedCoords(coords);
-        setUserLocation(coords);
-        setMobileShowMap(true);
-        setShowWelcome(false);
-        pushUrl(`/lgu/${nearest.id}`);
+        void resolveExactLgu(coords).then((matched) => {
+          setLocatingWelcome(false);
+          setActiveLgu(matched);
+          setPickedCoords(coords);
+          setUserLocation(coords);
+          setMobileShowMap(true);
+          setShowWelcome(false);
+          pushUrl(`/lgu/${matched.id}`);
+        });
       },
       (err) => {
         void applyApproxFallback(err.code === err.PERMISSION_DENIED);
@@ -405,6 +418,12 @@ export default function App() {
           setPickedCoords(coords);
           const nearest = findNearestLgu(coords.lat, coords.lng, lgus);
           setActiveLgu(nearest);
+          void resolveExactLgu(coords).then((matched) => {
+            if (matched.id !== nearest.id) {
+              setActiveLgu(matched);
+              pushUrl(`/lgu/${matched.id}`, true);
+            }
+          });
         }}
       />
 
