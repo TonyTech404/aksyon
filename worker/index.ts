@@ -918,6 +918,138 @@ export default {
         return json({ ok: true });
       }
 
+      // POST /api/lgu-applications (public — submit LGU Rep onboarding request for super_admin review)
+      if (pathname === '/api/lgu-applications' && request.method === 'POST') {
+        const body = (await request.json().catch(() => null)) as {
+          lguId?: string;
+          fullName?: string;
+          officeTitle?: string;
+          email?: string;
+          contactNumber?: string;
+          proofNote?: string;
+          website?: string;
+          elapsedMs?: number;
+        } | null;
+
+        if (!body) return json({ error: 'Invalid request body.' }, 400);
+        // Anti-spam honeypot & minimum fill timer
+        if (body.website && String(body.website).trim() !== '') {
+          return json({ ok: true, id: 'ignored' }, 201);
+        }
+        if (typeof body.elapsedMs === 'number' && body.elapsedMs < 2000) {
+          return json({ error: 'Please take a moment to complete the form.' }, 400);
+        }
+
+        const lguId = String(body.lguId || '').trim();
+        const fullName = String(body.fullName || '').trim().slice(0, 120);
+        const officeTitle = String(body.officeTitle || '').trim().slice(0, 140);
+        const email = String(body.email || '').trim().toLowerCase().slice(0, 160);
+        const contactNumber = body.contactNumber ? String(body.contactNumber).trim().slice(0, 40) : null;
+        const proofNote = body.proofNote ? String(body.proofNote).trim().slice(0, 500) : null;
+
+        if (!lguId || !fullName || !officeTitle || !email || !email.includes('@')) {
+          return json({ error: 'Please provide valid LGU, name, office, and email address.' }, 400);
+        }
+
+        const okRate = await checkRateLimit(env.DB, `app:${ipHash}`, 3, 3600);
+        if (!okRate) {
+          return json({ error: 'Too many applications submitted recently. Please try again later.' }, 429);
+        }
+
+        const id = `lguapp-${crypto.randomUUID().slice(0, 8)}`;
+        await env.DB.prepare(
+          `INSERT INTO lgu_applications (id, lgu_id, full_name, office_title, email, contact_number, proof_note, status)
+           VALUES (?, ?, ?, ?, ?, ?, ?, 'pending')`
+        )
+          .bind(id, lguId, fullName, officeTitle, email, contactNumber, proofNote)
+          .run();
+
+        return json({ ok: true, id }, 201);
+      }
+
+      // GET /api/admin/applications (super_admin only)
+      if (pathname === '/api/admin/applications' && request.method === 'GET') {
+        const admin = await authenticateClerkAdmin(request, env);
+        if (!admin) return json({ error: 'Unauthorized' }, 401);
+        if (!admin.allowed || admin.role !== 'super_admin') {
+          return json({ error: 'Forbidden: Super Admin access required.' }, 403);
+        }
+
+        const rows = await env.DB.prepare(
+          `SELECT a.id, a.lgu_id, l.name AS lgu_name, l.province AS lgu_province,
+                  a.full_name, a.office_title, a.email, a.contact_number, a.proof_note,
+                  a.status, a.reviewed_by, a.reviewed_at, a.created_at
+           FROM lgu_applications a
+           LEFT JOIN lgus l ON l.id = a.lgu_id
+           ORDER BY CASE WHEN a.status = 'pending' THEN 0 ELSE 1 END, a.created_at DESC
+           LIMIT 100`
+        ).all<Record<string, unknown>>();
+
+        return json({ applications: rows.results });
+      }
+
+      // POST /api/admin/applications/:id/review (super_admin only — approve with role or reject)
+      const appReviewMatch = pathname.match(/^\/api\/admin\/applications\/([^/]+)\/review$/);
+      if (appReviewMatch && request.method === 'POST') {
+        const admin = await authenticateClerkAdmin(request, env);
+        if (!admin) return json({ error: 'Unauthorized' }, 401);
+        if (!admin.allowed || admin.role !== 'super_admin') {
+          return json({ error: 'Forbidden: Super Admin access required.' }, 403);
+        }
+
+        const appId = decodeURIComponent(appReviewMatch[1]);
+        const body = (await request.json().catch(() => null)) as {
+          action?: 'approve' | 'reject';
+          role?: 'lgu_admin' | 'super_admin';
+        } | null;
+
+        if (!body || (body.action !== 'approve' && body.action !== 'reject')) {
+          return json({ error: 'Invalid review action.' }, 400);
+        }
+
+        const existing = await env.DB.prepare(
+          `SELECT id, lgu_id, full_name, office_title, email, status FROM lgu_applications WHERE id = ?`
+        )
+          .bind(appId)
+          .first<{
+            id: string;
+            lgu_id: string;
+            full_name: string;
+            office_title: string;
+            email: string;
+            status: string;
+          }>();
+
+        if (!existing) return json({ error: 'Application not found.' }, 404);
+        const now = new Date().toISOString();
+
+        if (body.action === 'reject') {
+          await env.DB.prepare(
+            `UPDATE lgu_applications SET status = 'rejected', reviewed_by = ?, reviewed_at = ? WHERE id = ?`
+          )
+            .bind(admin.email || admin.clerkUserId, now, appId)
+            .run();
+          return json({ ok: true, status: 'rejected' });
+        }
+
+        const assignedRole = body.role === 'super_admin' ? 'super_admin' : 'lgu_admin';
+        const adminId = `adm-${crypto.randomUUID().slice(0, 8)}`;
+
+        await env.DB.batch([
+          env.DB.prepare(
+            `INSERT INTO lgu_admins (id, lgu_id, email, full_name, title, role, password_hash, verified_at)
+             VALUES (?, ?, ?, ?, ?, ?, 'clerk-managed', ?)`
+          ).bind(adminId, existing.lgu_id, existing.email.toLowerCase(), existing.full_name, existing.office_title, assignedRole, now),
+          env.DB.prepare(`UPDATE lgus SET admin_status = 'active' WHERE id = ?`).bind(existing.lgu_id),
+          env.DB.prepare(
+            `UPDATE lgu_applications SET status = 'approved', reviewed_by = ?, reviewed_at = ? WHERE id = ?`
+          ).bind(admin.email || admin.clerkUserId, now, appId),
+        ]);
+
+        await caches.default.delete(new Request(`${url.origin}/api/lgus`, { method: 'GET' }));
+        return json({ ok: true, status: 'approved', admin_id: adminId });
+      }
+
       // GET /api/admin/reports/:id/audit (STRICT: super_admin or concerned lgu_admin ONLY)
       const adminAuditMatch = pathname.match(/^\/api\/admin\/reports\/([^/]+)\/audit$/);
       if (adminAuditMatch && request.method === 'GET') {

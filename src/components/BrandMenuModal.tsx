@@ -9,12 +9,14 @@ import {
   Home,
   Info,
   Shield,
+  ShieldCheck,
+  TrendingUp,
   X,
 } from 'lucide-react';
 import type { Lang } from '../lib/types';
 
 export type InfoPageId = 'about' | 'how-it-works' | 'contribute' | 'faq' | 'terms' | 'privacy';
-export type MenuActionId = 'home' | 'progress' | InfoPageId;
+export type MenuActionId = 'home' | 'progress' | 'stats' | 'claim' | InfoPageId;
 
 interface BrandMenuModalProps {
   lang: Lang;
@@ -114,6 +116,42 @@ const MENU_ITEMS: Array<{
     icon: BarChart3,
     iconColor: '#3730A3',
     iconBg: '#E0E7FF',
+  },
+  {
+    id: 'stats',
+    label: {
+      tl: 'Transparency Stats',
+      en: 'Transparency Stats',
+      il: 'Transparency Stats',
+      bi: 'Transparency Stats',
+    },
+    desc: {
+      tl: 'Open data, resolution rate at top LGUs',
+      en: 'Open data, resolution rate & top LGUs',
+      il: 'Open data, resolution rate ken top LGUs',
+      bi: 'Open data, resolution rate ug top LGUs',
+    },
+    icon: TrendingUp,
+    iconColor: '#075985',
+    iconBg: '#E0F2FE',
+  },
+  {
+    id: 'claim',
+    label: {
+      tl: 'Claim Your LGU',
+      en: 'Claim Your LGU',
+      il: 'I-claim ti LGU Yo',
+      bi: 'I-claim Inyong LGU',
+    },
+    desc: {
+      tl: 'Mag-apply bilang verified LGU Admin rep',
+      en: 'Apply as a verified LGU Admin representative',
+      il: 'Ag-apply kas verified LGU Admin rep',
+      bi: 'Pag-apply isip verified LGU Admin rep',
+    },
+    icon: ShieldCheck,
+    iconColor: '#166534',
+    iconBg: '#DCFCE7',
   },
   {
     id: 'faq',

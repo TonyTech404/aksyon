@@ -37,6 +37,12 @@ const BrandMenuModal = React.lazy(() =>
 const InfoPageModal = React.lazy(() =>
   import('./components/InfoPageModal').then((m) => ({ default: m.InfoPageModal }))
 );
+const StatsModal = React.lazy(() =>
+  import('./components/StatsModal').then((m) => ({ default: m.StatsModal }))
+);
+const ClaimLguModal = React.lazy(() =>
+  import('./components/ClaimLguModal').then((m) => ({ default: m.ClaimLguModal }))
+);
 
 const INFO_PAGES: InfoPageId[] = ['about', 'how-it-works', 'contribute', 'faq', 'terms', 'privacy'];
 const INFO_PAGE_TITLES: Record<InfoPageId, string> = {
@@ -68,6 +74,8 @@ export default function App() {
   const [myReportsOpen, setMyReportsOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState(initialPath === '/admin');
   const [progressOpen, setProgressOpen] = useState(initialPath === '/progress');
+  const [statsOpen, setStatsOpen] = useState(initialPath === '/stats');
+  const [claimOpen, setClaimOpen] = useState(initialPath === '/claim');
   const [menuOpen, setMenuOpen] = useState(false);
   const [infoPage, setInfoPage] = useState<InfoPageId | null>(() => {
     const clean = initialPath.replace(/^\/+|\/+$/g, '').toLowerCase();
@@ -277,9 +285,29 @@ export default function App() {
     }
     if (action === 'progress') {
       setInfoPage(null);
+      setStatsOpen(false);
+      setClaimOpen(false);
       setProgressOpen(true);
       setShowWelcome(false);
       pushUrl('/progress');
+      return;
+    }
+    if (action === 'stats') {
+      setInfoPage(null);
+      setProgressOpen(false);
+      setClaimOpen(false);
+      setStatsOpen(true);
+      setShowWelcome(false);
+      pushUrl('/stats');
+      return;
+    }
+    if (action === 'claim') {
+      setInfoPage(null);
+      setProgressOpen(false);
+      setStatsOpen(false);
+      setClaimOpen(true);
+      setShowWelcome(false);
+      pushUrl('/claim');
       return;
     }
     setProgressOpen(false);
@@ -775,6 +803,39 @@ export default function App() {
             pushUrl(showWelcome ? '/' : `/lgu/${activeLgu.id}`);
           }}
           onSelectLgu={handleSelectLgu}
+        />
+      )}
+
+      {statsOpen && (
+        <StatsModal
+          lang={lang}
+          lgus={lgus}
+          reports={reports}
+          onBackToMenu={() => {
+            setStatsOpen(false);
+            setMenuOpen(true);
+          }}
+          onClose={() => {
+            setStatsOpen(false);
+            pushUrl(showWelcome ? '/' : `/lgu/${activeLgu.id}`);
+          }}
+          onSelectLgu={handleSelectLgu}
+        />
+      )}
+
+      {claimOpen && (
+        <ClaimLguModal
+          lang={lang}
+          lgus={lgus}
+          defaultLguId={activeLgu.id}
+          onBackToMenu={() => {
+            setClaimOpen(false);
+            setMenuOpen(true);
+          }}
+          onClose={() => {
+            setClaimOpen(false);
+            pushUrl(showWelcome ? '/' : `/lgu/${activeLgu.id}`);
+          }}
         />
       )}
 

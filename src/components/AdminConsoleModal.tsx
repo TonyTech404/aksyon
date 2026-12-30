@@ -20,6 +20,7 @@ import {
   LogOut,
   MapPin,
   MessageSquare,
+  Printer,
   RotateCcw,
   ShieldAlert,
   ShieldCheck,
@@ -77,7 +78,26 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
 
   const [accessCheck, setAccessCheck] = useState<'idle' | 'checking' | 'done'>('idle');
   const [access, setAccess] = useState<AdminAccessResult | null>(null);
-  const [tab, setTab] = useState<'dashboard' | 'reports' | 'archive' | 'access'>('dashboard');
+  const [tab, setTab] = useState<'dashboard' | 'reports' | 'archive' | 'access' | 'applications'>('dashboard');
+  const [applications, setApplications] = useState<
+    Array<{
+      id: string;
+      lgu_id: string;
+      lgu_name?: string;
+      lgu_province?: string;
+      full_name: string;
+      office_title: string;
+      email: string;
+      contact_number?: string | null;
+      proof_note?: string | null;
+      status: 'pending' | 'approved' | 'rejected';
+      created_at: string;
+    }>
+  >([]);
+  const [loadingApps, setLoadingApps] = useState(false);
+  const [reviewingAppId, setReviewingAppId] = useState<string | null>(null);
+  const [appRoleMap, setAppRoleMap] = useState<Record<string, 'lgu_admin' | 'super_admin'>>({});
+  const pendingAppCount = applications.filter((a) => a.status === 'pending').length;
   const [selectedLguId, setSelectedLguId] = useState<string>(initialLgu.id);
   const activeLgu = lgus.find((l) => l.id === selectedLguId) || initialLgu;
 
@@ -221,6 +241,126 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
   const handleSelect = (r: CivicReport) => {
     setSelectedId(r.id);
     setMobileShowDetail(true);
+  };
+
+  const fetchApplications = async () => {
+    if (!isSuperAdmin) return;
+    setLoadingApps(true);
+    try {
+      const token = await getToken();
+      const res = await fetch('/api/admin/applications', {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (res.ok) {
+        const data = (await res.json()) as { applications?: typeof applications };
+        setApplications(data.applications ?? []);
+      }
+    } catch {
+      // ignore fetch error
+    } finally {
+      setLoadingApps(false);
+    }
+  };
+
+  useEffect(() => {
+    if (access?.allowed && isSuperAdmin) {
+      void fetchApplications();
+    }
+  }, [access?.allowed, isSuperAdmin]);
+
+  const handleReviewApplication = async (appId: string, action: 'approve' | 'reject') => {
+    setReviewingAppId(appId);
+    try {
+      const token = await getToken();
+      const role = appRoleMap[appId] ?? 'lgu_admin';
+      const res = await fetch(`/api/admin/applications/${encodeURIComponent(appId)}/review`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ action, role }),
+      });
+      if (res.ok) {
+        setApplications((prev) =>
+          prev.map((a) => (a.id === appId ? { ...a, status: action === 'approve' ? 'approved' : 'rejected' } : a))
+        );
+      }
+    } finally {
+      setReviewingAppId(null);
+    }
+  };
+
+  const handlePrintAccomplishment = () => {
+    const scopeTitle = isSuperAdmin ? 'All LGUs (Nationwide)' : `${activeLgu.name}, ${activeLgu.province}`;
+    const total = scopedReports.length;
+    const resolved = scopedReports.filter((r) => r.official_status === 'resolved').length;
+    const inProg = scopedReports.filter(
+      (r) => r.official_status === 'in_progress' || r.official_status === 'assigned'
+    ).length;
+    const open = scopedReports.filter(
+      (r) => r.official_status === 'submitted' || r.official_status === 'awaiting_lgu_rep'
+    ).length;
+    const rate = total > 0 ? Math.round((resolved / total) * 100) : 0;
+
+    const brgyCounts = new Map<string, number>();
+    for (const r of scopedReports) {
+      brgyCounts.set(r.barangay, (brgyCounts.get(r.barangay) ?? 0) + 1);
+    }
+    const topBrgys = Array.from(brgyCounts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 8);
+
+    const catCounts = new Map<string, number>();
+    for (const r of scopedReports) {
+      catCounts.set(r.category_id, (catCounts.get(r.category_id) ?? 0) + 1);
+    }
+    const catRows = Array.from(catCounts.entries()).sort((a, b) => b[1] - a[1]);
+
+    const printWin = window.open('', '_blank', 'width=820,height=900');
+    if (!printWin) return;
+    const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    printWin.document.write(`<!doctype html>
+<html>
+<head>
+  <title>AksyonPH Accomplishment Report — ${esc(scopeTitle)}</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #15171A; margin: 32px; line-height: 1.45; }
+    h1 { font-size: 22px; margin: 0 0 4px; }
+    .sub { color: #5F5C55; font-size: 13px; margin-bottom: 20px; }
+    .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 24px; }
+    .card { border: 1px solid #ddd; border-radius: 10px; padding: 12px; text-align: center; }
+    .num { font-size: 24px; font-weight: 700; }
+    .lbl { font-size: 11px; color: #5F5C55; text-transform: uppercase; letter-spacing: .04em; }
+    h2 { font-size: 15px; margin: 20px 0 8px; border-bottom: 1px solid #e5e5e5; padding-bottom: 4px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #eee; }
+    .right { text-align: right; }
+    .footer { margin-top: 32px; font-size: 11px; color: #777; }
+  </style>
+</head>
+<body>
+  <h1>AksyonPH Accomplishment Summary</h1>
+  <div class="sub">${esc(scopeTitle)} · Generated ${new Date().toLocaleString('en-PH')}</div>
+  <div class="grid">
+    <div class="card"><div class="num">${total}</div><div class="lbl">Total Reports</div></div>
+    <div class="card"><div class="num" style="color:#166534">${resolved} (${rate}%)</div><div class="lbl">Resolved</div></div>
+    <div class="card"><div class="num" style="color:#075985">${inProg}</div><div class="lbl">In Progress</div></div>
+    <div class="card"><div class="num" style="color:#C81E28">${open}</div><div class="lbl">Open</div></div>
+  </div>
+  <h2>Top Barangays</h2>
+  <table><thead><tr><th>Barangay</th><th class="right">Reports</th></tr></thead><tbody>
+    ${topBrgys.map(([b, c]) => `<tr><td>${esc(b)}</td><td class="right">${c}</td></tr>`).join('') || '<tr><td colspan="2">No data</td></tr>'}
+  </tbody></table>
+  <h2>Reports by Category</h2>
+  <table><thead><tr><th>Category</th><th class="right">Reports</th></tr></thead><tbody>
+    ${catRows.map(([k, c]) => `<tr><td>${esc(k)}</td><td class="right">${c}</td></tr>`).join('') || '<tr><td colspan="2">No data</td></tr>'}
+  </tbody></table>
+  <div class="footer">Generated from AksyonPH Admin Console (aksyonph.org) · Anonymous civic reporting portal.</div>
+  <script>window.onload = function(){ window.print(); }</script>
+</body>
+</html>`);
+    printWin.document.close();
   };
 
   // Dashboard analytics — strictly scoped to assigned LGU for non-super_admin
@@ -699,17 +839,37 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
                   <span className="tabular text-[11px] opacity-75">({archivedReports.length})</span>
                 </button>
                 {isSuperAdmin && (
-                  <button
-                    type="button"
-                    onClick={() => openTab('access')}
-                    className={`press shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-semibold cursor-pointer ${
-                      tab === 'access' ? 'bg-white text-[#15171A] shadow-sm' : 'text-[#5F5C55] hover:text-[#15171A]'
-                    }`}
-                  >
-                    <Users className="w-3.5 h-3.5" />
-                    User Access
-                    <span className="tabular text-[11px] opacity-75">({adminUsers.length})</span>
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => openTab('access')}
+                      className={`press shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-semibold cursor-pointer ${
+                        tab === 'access' ? 'bg-white text-[#15171A] shadow-sm' : 'text-[#5F5C55] hover:text-[#15171A]'
+                      }`}
+                    >
+                      <Users className="w-3.5 h-3.5" />
+                      User Access
+                      <span className="tabular text-[11px] opacity-75">({adminUsers.length})</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        openTab('applications');
+                        void fetchApplications();
+                      }}
+                      className={`press shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-semibold cursor-pointer ${
+                        tab === 'applications' ? 'bg-white text-[#15171A] shadow-sm' : 'text-[#5F5C55] hover:text-[#15171A]'
+                      }`}
+                    >
+                      <ShieldCheck className="w-3.5 h-3.5" />
+                      Applications
+                      {pendingAppCount > 0 && (
+                        <span className="tabular text-[10.5px] font-bold px-1.5 py-0.2 rounded-full bg-[#C81E28] text-white">
+                          {pendingAppCount}
+                        </span>
+                      )}
+                    </button>
+                  </>
                 )}
               </div>
 
@@ -1195,13 +1355,22 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
                           Scoped to {activeLgu.name}, {activeLgu.province} · Target SLA: {activeLgu.response_sla_hours}h
                         </div>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => setTab('reports')}
-                        className="press px-4 py-2 rounded-xl bg-white text-[#15171A] text-[13px] font-semibold cursor-pointer inline-flex items-center gap-1.5"
-                      >
-                        <ClipboardList className="w-3.5 h-3.5" /> Open Reports Queue
-                      </button>
+                      <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
+                        <button
+                          type="button"
+                          onClick={() => setTab('reports')}
+                          className="press px-3 sm:px-4 py-2 rounded-xl bg-white text-[#15171A] text-[12.5px] sm:text-[13px] font-semibold cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+                        >
+                          <ClipboardList className="w-3.5 h-3.5 shrink-0" /> Open Reports Queue
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handlePrintAccomplishment}
+                          className="press px-3 sm:px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-white text-[12.5px] sm:text-[13px] font-semibold cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+                        >
+                          <Printer className="w-3.5 h-3.5 shrink-0" /> Print Report
+                        </button>
+                      </div>
                     </>
                   )}
                 </div>
@@ -1451,6 +1620,106 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
                     </div>
                   )}
                 </div>
+              </div>
+            ) : tab === 'applications' && isSuperAdmin ? (
+              <div className="flex-1 overflow-y-auto sheet-scroll p-5 space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <h3 className="font-head font-bold text-[19px] text-[#15171A]">LGU Onboarding Applications</h3>
+                    <p className="text-[12.5px] text-[#5F5C55]">
+                      Only Super Admins can review and approve applicants to prevent spam.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void fetchApplications()}
+                    className="press px-3 py-1.5 rounded-xl bg-white border border-[#15171A]/12 text-[12.5px] font-semibold text-[#15171A] cursor-pointer"
+                  >
+                    Refresh
+                  </button>
+                </div>
+
+                {loadingApps ? (
+                  <div className="py-12 flex items-center justify-center gap-2 text-[14px] text-[#5F5C55]">
+                    <Loader2 className="w-4 h-4 animate-spin" /> Loading applications...
+                  </div>
+                ) : applications.length === 0 ? (
+                  <div className="bg-white rounded-2xl border border-[#15171A]/10 p-8 text-center text-[14px] text-[#5F5C55]">
+                    No LGU applications yet.
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {applications.map((app) => (
+                      <div
+                        key={app.id}
+                        className="bg-white rounded-2xl border border-[#15171A]/10 p-4 space-y-2.5"
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="font-semibold text-[15px] text-[#15171A]">{app.full_name}</div>
+                            <div className="text-[13px] text-[#5F5C55]">
+                              {app.office_title} · <strong className="text-[#15171A]">{app.lgu_name || app.lgu_id}</strong>
+                              {app.lgu_province ? `, ${app.lgu_province}` : ''}
+                            </div>
+                            <div className="text-[12.5px] font-mono text-[#15171A] mt-0.5">{app.email}</div>
+                            {app.contact_number && (
+                              <div className="text-[12px] text-[#5F5C55]">Contact: {app.contact_number}</div>
+                            )}
+                          </div>
+                          <span
+                            className={`shrink-0 text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${
+                              app.status === 'approved'
+                                ? 'bg-[#DCFCE7] text-[#166534]'
+                                : app.status === 'rejected'
+                                  ? 'bg-[#F4F4F5] text-[#52525B]'
+                                  : 'bg-[#FEF3C7] text-[#B45309]'
+                            }`}
+                          >
+                            {app.status}
+                          </span>
+                        </div>
+                        {app.proof_note && (
+                          <div className="text-[12.5px] text-[#5F5C55] bg-[#F6F5F1] rounded-xl px-3 py-2">
+                            {app.proof_note}
+                          </div>
+                        )}
+                        {app.status === 'pending' && (
+                          <div className="flex flex-wrap items-center gap-2 pt-1">
+                            <select
+                              value={appRoleMap[app.id] ?? 'lgu_admin'}
+                              onChange={(e) =>
+                                setAppRoleMap((prev) => ({
+                                  ...prev,
+                                  [app.id]: e.target.value as 'lgu_admin' | 'super_admin',
+                                }))
+                              }
+                              className="rounded-xl bg-[#F6F5F1] border border-[#15171A]/12 px-2.5 py-1.5 text-[12.5px] font-medium"
+                            >
+                              <option value="lgu_admin">LGU Admin (Scoped)</option>
+                              <option value="super_admin">Super Admin</option>
+                            </select>
+                            <button
+                              type="button"
+                              disabled={reviewingAppId === app.id}
+                              onClick={() => void handleReviewApplication(app.id, 'approve')}
+                              className="press px-3.5 py-1.5 rounded-xl bg-[#166534] hover:bg-[#14532D] text-white text-[12.5px] font-semibold cursor-pointer disabled:opacity-60"
+                            >
+                              Approve &amp; Grant Access
+                            </button>
+                            <button
+                              type="button"
+                              disabled={reviewingAppId === app.id}
+                              onClick={() => void handleReviewApplication(app.id, 'reject')}
+                              className="press px-3.5 py-1.5 rounded-xl bg-[#FEE2E2] hover:bg-[#FECACA] text-[#991B1B] text-[12.5px] font-semibold cursor-pointer disabled:opacity-60"
+                            >
+                              Reject
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             ) : (
               /* TAB 2: User Access Management */
