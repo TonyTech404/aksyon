@@ -109,7 +109,7 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
       zoom: 16,
       padding:
         isDesktop && (forceNonWelcomePadding || !showWelcome)
-          ? { left: 552, top: 80, right: 40, bottom: 40 }
+          ? { left: 496, top: 80, right: 40, bottom: 40 }
           : { left: 24, top: 72, right: 24, bottom: 80 },
       duration: 900,
       essential: true,
@@ -217,7 +217,7 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
     map.flyTo({
       center: [lgu.center_lng, lgu.center_lat],
       zoom: lgu.zoom,
-      padding: isDesktop ? { left: 552, top: 80, right: 40, bottom: 40 } : { left: 16, top: 64, right: 16, bottom: 260 },
+      padding: isDesktop ? { left: 496, top: 80, right: 40, bottom: 40 } : { left: 16, top: 64, right: 16, bottom: 260 },
       duration: 900,
       essential: true,
     });
@@ -233,7 +233,7 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
     map.flyTo({
       center: [target.lng, target.lat],
       zoom: Math.max(map.getZoom(), 14.5),
-      padding: isDesktop ? { left: 552, top: 80, right: 40, bottom: 40 } : { left: 16, top: 64, right: 16, bottom: 320 },
+      padding: isDesktop ? { left: 496, top: 80, right: 40, bottom: 40 } : { left: 16, top: 64, right: 16, bottom: 320 },
       duration: 700,
     });
   }, [selectedReportId, reports]);

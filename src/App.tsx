@@ -597,7 +597,7 @@ export default function App() {
           <aside
             className={`fixed transition-transform duration-300 ease-out flex flex-col
               left-0 right-0 bottom-0 top-0 z-40 bg-[#F6F5F1] rounded-none
-              md:z-20 md:top-0 md:left-0 md:bottom-0 md:right-auto md:w-[440px] lg:w-[488px] xl:w-[524px] md:h-[100dvh] md:rounded-none md:border-r md:border-[#15171A]/12 md:shadow-[6px_0_28px_rgba(21,23,26,0.08)] md:p-0
+              md:z-20 md:top-0 md:left-0 md:bottom-0 md:right-auto md:w-[396px] lg:w-[440px] xl:w-[472px] md:h-[100dvh] md:rounded-none md:border-r md:border-[#15171A]/12 md:shadow-[6px_0_28px_rgba(21,23,26,0.08)] md:p-0
               ${mobileShowMap || !selectedReport ? 'translate-y-full md:translate-y-0' : 'translate-y-0'}
             `}
           >
