@@ -3,6 +3,7 @@ import { sendEmail } from './email';
 import { newReportAlerts } from './newReports';
 import { escalatedAlerts, overdueAlerts } from './overdue';
 import type { AlertContext, PendingAlert } from './shared';
+import { weeklySummaries } from './weekly';
 
 // Keeps one run well under the 50 outside calls Cloudflare's free plan allows
 const MAX_EMAILS_PER_RUN = 20;
@@ -12,6 +13,7 @@ const CHECKS: Array<(ctx: AlertContext) => Promise<PendingAlert[]>> = [
   newReportAlerts,
   overdueAlerts,
   escalatedAlerts,
+  weeklySummaries,
 ];
 
 async function loadContext(env: Env, now: Date): Promise<AlertContext> {
