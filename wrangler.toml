@@ -26,3 +26,8 @@ bucket_name = "aksyon-lgu-photos"
 ENVIRONMENT = "production"
 MAX_IMAGE_BYTES = "256000"
 TURNSTILE_ENABLED = "false"
+SITE_URL = "https://aksyonph.org"
+
+# Checks for email alerts every 10 minutes (needs RESEND_API_KEY and ALERT_FROM_EMAIL, see .dev.vars.example)
+[triggers]
+crons = ["*/10 * * * *"]

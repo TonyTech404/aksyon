@@ -1,4 +1,5 @@
 import { createClerkClient, verifyToken } from '@clerk/backend';
+import { runAlerts } from './alerts';
 import type { Env, OfficialStatus, PhotoSlot, PollVote } from './types';
 
 const DEFAULT_MAX_IMAGE_BYTES = 256000; // Strictly 250 KB max per uploaded photo
@@ -1213,5 +1214,9 @@ export default {
       const msg = err instanceof Error ? err.message : 'Internal server error';
       return json({ error: msg }, 500);
     }
+  },
+
+  async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    ctx.waitUntil(runAlerts(env));
   },
 };
