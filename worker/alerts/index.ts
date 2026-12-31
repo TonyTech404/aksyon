@@ -3,6 +3,7 @@ import { sendEmail } from './email';
 import { newReportAlerts } from './newReports';
 import { escalatedAlerts, overdueAlerts } from './overdue';
 import type { AlertContext, PendingAlert } from './shared';
+import { applicationAlerts, unclaimedAlerts } from './superAdmins';
 import { weeklySummaries } from './weekly';
 
 // Keeps one run well under the 50 outside calls Cloudflare's free plan allows
@@ -10,9 +11,11 @@ const MAX_EMAILS_PER_RUN = 20;
 const VALID_EMAIL = /^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/;
 
 const CHECKS: Array<(ctx: AlertContext) => Promise<PendingAlert[]>> = [
+  applicationAlerts,
   newReportAlerts,
   overdueAlerts,
   escalatedAlerts,
+  unclaimedAlerts,
   weeklySummaries,
 ];
 
