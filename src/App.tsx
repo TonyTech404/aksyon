@@ -601,6 +601,79 @@ export default function App() {
               ${mobileShowMap || !selectedReport ? 'translate-y-full md:translate-y-0' : 'translate-y-0'}
             `}
           >
+            {/* Persistent Docked Desktop Red Brand Header (keeps My Reports, Admin, Lang & LGU Switcher accessible everywhere) */}
+            <div
+              className={`hidden md:block shrink-0 bg-gradient-to-br from-[#C81E28] via-[#B41922] to-[#8F121B] text-white px-4 pt-4 ${
+                selectedReport ? 'pb-4' : 'pb-8'
+              }`}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPickerOpen(true)}
+                  className="press min-w-0 text-left flex flex-col cursor-pointer"
+                >
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] font-medium text-white/80 uppercase tracking-wider whitespace-nowrap">
+                      {lang === 'en' ? 'Viewing LGU' : 'Lokasyon mo ngayon'}
+                    </span>
+                    {activeLgu.admin_status === 'active' ? (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.2 rounded-full bg-[#DCFCE7] text-[#166534]">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#16A34A]" /> Active
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.2 rounded-full bg-white/20 text-white border border-white/25">
+                        Inactive
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-1.5 mt-0.5 min-w-0">
+                    <MapPin className="w-[18px] h-[18px] text-[#FFE082] shrink-0" />
+                    <span className="font-head font-bold text-[22px] leading-tight truncate">{activeLgu.name}</span>
+                    <ChevronDown className="w-4 h-4 text-white/85 shrink-0" />
+                  </div>
+                </button>
+
+                <div className="flex items-center gap-1.5 shrink-0 pt-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setMyReportsOpen(true)}
+                    title={t(lang, 'myReports')}
+                    aria-label={t(lang, 'myReports')}
+                    className="press relative w-8.5 h-8.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 flex items-center justify-center text-white cursor-pointer"
+                  >
+                    <FileText className="w-4 h-4" />
+                    {getSavedReportRefs().length > 0 && (
+                      <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#15171A] text-white text-[10px] font-bold flex items-center justify-center tabular">
+                        {getSavedReportRefs().length}
+                      </span>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAdminOpen(true);
+                      pushUrl('/admin');
+                    }}
+                    title={t(lang, 'adminPortal')}
+                    aria-label={t(lang, 'adminPortal')}
+                    className="press w-8.5 h-8.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 flex items-center justify-center text-white cursor-pointer"
+                  >
+                    <ShieldCheck className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLang((prev) => nextLang(prev))}
+                    title="Switch language"
+                    className="press h-8.5 px-2.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 flex items-center gap-1 text-[12px] font-semibold text-white cursor-pointer"
+                  >
+                    <Globe className="w-3.5 h-3.5" />
+                    <span>{LANG_NAMES[lang].short}</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
             {selectedReport ? (
               <div className="flex-1 min-h-0 flex flex-col">
                 <ReportDetailSheet
@@ -617,74 +690,6 @@ export default function App() {
               </div>
             ) : (
               <div className="flex flex-col flex-1 min-h-0">
-                {/* Docked Desktop Red Brand Header */}
-                <div className="hidden md:block shrink-0 bg-gradient-to-br from-[#C81E28] via-[#B41922] to-[#8F121B] text-white px-4 pt-4 pb-8">
-                  <div className="flex items-start justify-between gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setPickerOpen(true)}
-                      className="press min-w-0 text-left flex flex-col cursor-pointer"
-                    >
-                      <div className="flex items-center gap-2">
-                        <span className="text-[11px] font-medium text-white/80 uppercase tracking-wider whitespace-nowrap">
-                          {lang === 'en' ? 'Viewing LGU' : 'Lokasyon mo ngayon'}
-                        </span>
-                        {activeLgu.admin_status === 'active' ? (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.2 rounded-full bg-[#DCFCE7] text-[#166534]">
-                            <span className="w-1.5 h-1.5 rounded-full bg-[#16A34A]" /> Active
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.2 rounded-full bg-white/20 text-white border border-white/25">
-                            Inactive
-                          </span>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-1.5 mt-0.5 min-w-0">
-                        <MapPin className="w-[18px] h-[18px] text-[#FFE082] shrink-0" />
-                        <span className="font-head font-bold text-[22px] leading-tight truncate">{activeLgu.name}</span>
-                        <ChevronDown className="w-4 h-4 text-white/85 shrink-0" />
-                      </div>
-                    </button>
-
-                    <div className="flex items-center gap-1.5 shrink-0 pt-0.5">
-                      <button
-                        type="button"
-                        onClick={() => setMyReportsOpen(true)}
-                        title={t(lang, 'myReports')}
-                        aria-label={t(lang, 'myReports')}
-                        className="press relative w-8.5 h-8.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 flex items-center justify-center text-white cursor-pointer"
-                      >
-                        <FileText className="w-4 h-4" />
-                        {getSavedReportRefs().length > 0 && (
-                          <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#15171A] text-white text-[10px] font-bold flex items-center justify-center tabular">
-                            {getSavedReportRefs().length}
-                          </span>
-                        )}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setAdminOpen(true);
-                          pushUrl('/admin');
-                        }}
-                        title={t(lang, 'adminPortal')}
-                        aria-label={t(lang, 'adminPortal')}
-                        className="press w-8.5 h-8.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 flex items-center justify-center text-white cursor-pointer"
-                      >
-                        <ShieldCheck className="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setLang((prev) => nextLang(prev))}
-                        title="Switch language"
-                        className="press h-8.5 px-2.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 flex items-center gap-1 text-[12px] font-semibold text-white cursor-pointer"
-                      >
-                        <Globe className="w-3.5 h-3.5" />
-                        <span>{LANG_NAMES[lang].short}</span>
-                      </button>
-                    </div>
-                  </div>
-                </div>
 
                 {/* Overlapping Search Pill */}
                 <div className="hidden md:block shrink-0 px-4 -mt-5 relative z-10">

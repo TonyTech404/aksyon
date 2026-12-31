@@ -61,13 +61,13 @@ export const ReportDetailSheet: React.FC<ReportDetailSheetProps> = ({
 
   return (
     <div className="flex flex-col h-full animate-sheet-in">
-      <div className="shrink-0 flex items-center justify-between gap-2 px-4 pt-[max(0.85rem,env(safe-area-inset-top))] pb-3.5 md:py-3.5 bg-gradient-to-br from-[#C81E28] via-[#B41922] to-[#8F121B] text-white">
+      <div className="shrink-0 flex items-center justify-between gap-2 px-4 pt-[max(0.85rem,env(safe-area-inset-top))] pb-3 md:py-2.5 bg-gradient-to-br from-[#C81E28] via-[#B41922] to-[#8F121B] text-white md:bg-none md:bg-white md:text-[#15171A] md:border-b md:border-[#15171A]/10">
         <button
           type="button"
           onClick={onBack}
-          className="press flex items-center gap-2 text-[14px] font-semibold text-white cursor-pointer"
+          className="press flex items-center gap-2 text-[14px] font-semibold text-white md:text-[#15171A] md:hover:text-[#C81E28] cursor-pointer"
         >
-          <span className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 flex items-center justify-center">
+          <span className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 md:bg-[#F0EEE8] md:hover:bg-[#E5E2D9] md:border-0 flex items-center justify-center">
             <ArrowLeft className="w-4 h-4" />
           </span>
           <span>{t(lang, 'back')}</span>
@@ -83,7 +83,7 @@ export const ReportDetailSheet: React.FC<ReportDetailSheetProps> = ({
               <span>{t(lang, 'viewMap')}</span>
             </button>
           )}
-          <span className="font-mono text-[12.5px] font-semibold text-white bg-white/15 border border-white/20 px-2.5 py-1 rounded-full">
+          <span className="font-mono text-[12.5px] font-semibold text-white bg-white/15 border border-white/20 md:text-[#5F5C55] md:bg-[#F0EEE8] md:border-0 px-2.5 py-1 rounded-full">
             {report.ref_code}
           </span>
         </div>
