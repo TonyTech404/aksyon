@@ -1,8 +1,8 @@
 import React, { Suspense, useEffect, useMemo, useState } from 'react';
-import { List, Map as MapIcon, Search } from 'lucide-react';
+import { ChevronDown, FileText, Globe, List, Map as MapIcon, MapPin, Plus, Search, ShieldCheck, X } from 'lucide-react';
 import type { CategoryId, CivicReport, Lang, Lgu, PollVote } from './lib/types';
 import { CATEGORIES, getCategoryLabel } from './lib/categories';
-import { nextLang, t } from './lib/i18n';
+import { LANG_NAMES, nextLang, t } from './lib/i18n';
 import { fetchApproximateLocation, fetchLgus, fetchReports, submitPollVote, toggleUpvote } from './lib/api';
 import { findNearestLgu, SEED_LGUS } from './lib/seedData';
 import { reverseGeocodeCoords } from './lib/geocode';
@@ -511,7 +511,22 @@ export default function App() {
             </div>
           )}
 
-          <div className={!mobileShowMap ? 'hidden md:block' : ''}>
+          {/* Desktop AksyonPH brand pill right above zoom controls */}
+          <button
+            type="button"
+            onClick={() => setMenuOpen(true)}
+            aria-label="Open AksyonPH menu"
+            className="hidden md:flex fixed top-5 right-7 z-20 press items-center gap-2 px-4 py-2 rounded-full bg-white/95 hover:bg-white border border-[#15171A]/12 shadow-[0_6px_20px_rgba(17,20,24,0.08)] cursor-pointer"
+          >
+            <span className="w-2.5 h-2.5 rounded-full bg-[#C81E28] shadow-[0_0_0_3px_rgba(200,30,40,0.18)] shrink-0" />
+            <span className="font-head font-bold tracking-[0.05em] text-[15.5px] text-[#15171A] uppercase whitespace-nowrap">
+              Aksyon<span className="text-[#C81E28]">PH</span>
+            </span>
+            <ChevronDown className="w-3.5 h-3.5 text-[#5F5C55] shrink-0" />
+          </button>
+
+          {/* TopBar only needed on mobile when viewing the full-screen map */}
+          <div className={!mobileShowMap ? 'hidden' : 'md:hidden'}>
             <TopBar
               lang={lang}
               onToggleLang={() => setLang((prev) => nextLang(prev))}
@@ -581,47 +596,136 @@ export default function App() {
 
           <aside
             className={`fixed transition-transform duration-300 ease-out flex flex-col
-              left-0 right-0 bottom-0 top-0 z-40 bg-[#F6F5F1] rounded-none px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))]
-              md:z-20 md:sheet-glass md:top-[76px] md:left-7 md:bottom-7 md:right-auto md:w-[432px] md:h-auto md:rounded-[26px] md:p-4
+              left-0 right-0 bottom-0 top-0 z-40 bg-[#F6F5F1] rounded-none
+              md:z-20 md:top-0 md:left-0 md:bottom-0 md:right-auto md:w-[440px] lg:w-[488px] xl:w-[524px] md:h-[100dvh] md:rounded-none md:border-r md:border-[#15171A]/12 md:shadow-[6px_0_28px_rgba(21,23,26,0.08)] md:p-0
               ${mobileShowMap || !selectedReport ? 'translate-y-full md:translate-y-0' : 'translate-y-0'}
             `}
           >
             {selectedReport ? (
-              <ReportDetailSheet
-                report={selectedReport}
-                lang={lang}
-                onBack={() => {
-                  setSelectedReportId(null);
-                  pushUrl(`/lgu/${activeLgu.id}`);
-                }}
-                onShowMap={() => setMobileShowMap(true)}
-                onUpvote={(r) => handleUpvote(r)}
-                onVotePoll={handlePollVote}
-              />
+              <div className="flex-1 min-h-0 flex flex-col">
+                <ReportDetailSheet
+                  report={selectedReport}
+                  lang={lang}
+                  onBack={() => {
+                    setSelectedReportId(null);
+                    pushUrl(`/lgu/${activeLgu.id}`);
+                  }}
+                  onShowMap={() => setMobileShowMap(true)}
+                  onUpvote={(r) => handleUpvote(r)}
+                  onVotePoll={handlePollVote}
+                />
+              </div>
             ) : (
-              <div className="flex flex-col h-full min-h-0">
-                <div className="flex items-center gap-2 mb-3">
-                  <div className="relative flex-1 min-w-0">
-                    <Search className="w-4 h-4 text-[#5F5C55] absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <div className="flex flex-col flex-1 min-h-0">
+                {/* Docked Desktop Red Brand Header */}
+                <div className="hidden md:block shrink-0 bg-gradient-to-br from-[#C81E28] via-[#B41922] to-[#8F121B] text-white px-4 pt-4 pb-8">
+                  <div className="flex items-start justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setPickerOpen(true)}
+                      className="press min-w-0 text-left flex flex-col cursor-pointer"
+                    >
+                      <div className="flex items-center gap-2">
+                        <span className="text-[11px] font-medium text-white/80 uppercase tracking-wider whitespace-nowrap">
+                          {lang === 'en' ? 'Viewing LGU' : 'Lokasyon mo ngayon'}
+                        </span>
+                        {activeLgu.admin_status === 'active' ? (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.2 rounded-full bg-[#DCFCE7] text-[#166534]">
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#16A34A]" /> Active
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.2 rounded-full bg-white/20 text-white border border-white/25">
+                            Inactive
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1.5 mt-0.5 min-w-0">
+                        <MapPin className="w-[18px] h-[18px] text-[#FFE082] shrink-0" />
+                        <span className="font-head font-bold text-[22px] leading-tight truncate">{activeLgu.name}</span>
+                        <ChevronDown className="w-4 h-4 text-white/85 shrink-0" />
+                      </div>
+                    </button>
+
+                    <div className="flex items-center gap-1.5 shrink-0 pt-0.5">
+                      <button
+                        type="button"
+                        onClick={() => setMyReportsOpen(true)}
+                        title={t(lang, 'myReports')}
+                        aria-label={t(lang, 'myReports')}
+                        className="press relative w-8.5 h-8.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 flex items-center justify-center text-white cursor-pointer"
+                      >
+                        <FileText className="w-4 h-4" />
+                        {getSavedReportRefs().length > 0 && (
+                          <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#15171A] text-white text-[10px] font-bold flex items-center justify-center tabular">
+                            {getSavedReportRefs().length}
+                          </span>
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAdminOpen(true);
+                          pushUrl('/admin');
+                        }}
+                        title={t(lang, 'adminPortal')}
+                        aria-label={t(lang, 'adminPortal')}
+                        className="press w-8.5 h-8.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 flex items-center justify-center text-white cursor-pointer"
+                      >
+                        <ShieldCheck className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setLang((prev) => nextLang(prev))}
+                        title="Switch language"
+                        className="press h-8.5 px-2.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 flex items-center gap-1 text-[12px] font-semibold text-white cursor-pointer"
+                      >
+                        <Globe className="w-3.5 h-3.5" />
+                        <span>{LANG_NAMES[lang].short}</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Overlapping Search Pill */}
+                <div className="hidden md:block shrink-0 px-4 -mt-5 relative z-10">
+                  <div className="flex items-center gap-2 bg-white rounded-2xl shadow-[0_8px_22px_rgba(21,23,26,0.10)] border border-[#15171A]/10 pl-3.5 pr-2 py-2">
+                    <Search className="w-4 h-4 text-[#C81E28] shrink-0" />
                     <input
                       type="text"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder={t(lang, 'searchPlaceholder')}
-                      className="w-full rounded-xl bg-white/95 border border-[#15171A]/12 pl-10 pr-3 py-2.5 text-[15px] placeholder:text-[#5F5C55]/80 focus:outline-none focus:border-[#C81E28]"
+                      className="flex-1 min-w-0 bg-transparent text-[14px] text-[#15171A] placeholder:text-[#5F5C55]/75 focus:outline-none"
                     />
+                    {searchQuery ? (
+                      <button
+                        type="button"
+                        onClick={() => setSearchQuery('')}
+                        aria-label="Clear search"
+                        className="p-1 rounded-lg text-[#5F5C55] cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    ) : (
+                      <select
+                        value={categoryFilter}
+                        onChange={(e) => setCategoryFilter(e.target.value as CategoryId | 'all')}
+                        aria-label="Filter by category"
+                        className="shrink-0 max-w-[116px] rounded-xl bg-[#F6F5F1] border border-[#15171A]/10 px-2 py-1 text-[12px] font-medium text-[#15171A] focus:outline-none"
+                      >
+                        <option value="all">{t(lang, 'all')}</option>
+                        {CATEGORIES.map((cat) => (
+                          <option key={cat.id} value={cat.id}>
+                            {getCategoryLabel(cat.id, lang)}
+                          </option>
+                        ))}
+                      </select>
+                    )}
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setMobileShowMap(true)}
-                    className="md:hidden press shrink-0 flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[#15171A] text-white text-[13px] font-semibold cursor-pointer"
-                  >
-                    <MapIcon className="w-4 h-4" />
-                    <span>{t(lang, 'viewMap')}</span>
-                  </button>
                 </div>
 
-                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-2.5">
+                {/* Clean Underline Status Tabs (matches Mobile) */}
+                <div className="hidden md:grid grid-cols-4 border-b border-[#15171A]/10 bg-[#F6F5F1] px-2 pt-2.5 shrink-0">
                   {(
                     [
                       ['all', t(lang, 'all')],
@@ -629,23 +733,27 @@ export default function App() {
                       ['in_progress', t(lang, 'inProgress')],
                       ['resolved', t(lang, 'resolved')],
                     ] as const
-                  ).map(([key, label]) => (
-                    <button
-                      key={key}
-                      type="button"
-                      onClick={() => setStatusFilter(key)}
-                      className={`press shrink-0 px-3.5 py-1.5 rounded-full text-[13px] font-semibold border cursor-pointer ${
-                        statusFilter === key
-                          ? 'bg-[#15171A] text-white border-[#15171A]'
-                          : 'bg-white text-[#5F5C55] border-[#15171A]/10 hover:text-[#15171A]'
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  ))}
+                  ).map(([key, label]) => {
+                    const active = statusFilter === key;
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => setStatusFilter(key)}
+                        className={`relative py-2.5 text-[12.5px] text-center transition-colors cursor-pointer whitespace-nowrap ${
+                          active ? 'font-bold text-[#C81E28]' : 'font-medium text-[#5F5C55] hover:text-[#15171A]'
+                        }`}
+                      >
+                        {label}
+                        {active && (
+                          <span className="absolute bottom-0 left-3 right-3 h-[2.5px] rounded-full bg-[#C81E28]" />
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
 
-                <div className="flex-1 overflow-y-auto sheet-scroll space-y-3 pr-0.5 pb-6 md:pb-2">
+                <div className="flex-1 overflow-y-auto sheet-scroll space-y-3 p-4 pb-6 md:pb-4">
                   <SummaryCard
                     lgu={activeLgu}
                     reports={lguReports}
@@ -653,55 +761,6 @@ export default function App() {
                     onChangeLgu={() => setPickerOpen(true)}
                     onOpenProgress={() => setProgressOpen(true)}
                   />
-
-                  {openNeedingVerify > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPickedCoords({ lat: activeLgu.center_lat, lng: activeLgu.center_lng });
-                        setWizardOpen(true);
-                      }}
-                      className="press w-full text-left rounded-2xl bg-[#FEE2E2]/70 border border-[#C81E28]/18 px-3.5 py-2.5 flex items-center justify-between gap-2 cursor-pointer"
-                    >
-                      <div>
-                        <div className="text-[14px] font-semibold text-[#991B1B]">{t(lang, 'missionBannerTitle')}</div>
-                        <div className="text-[12.5px] text-[#7F1D1D]/85">
-                          <span className="font-bold tabular">{openNeedingVerify}</span> {t(lang, 'missionBannerSub')}
-                        </div>
-                      </div>
-                      <span className="text-[12.5px] font-semibold px-3 py-1 rounded-full bg-[#C81E28] text-white shrink-0">
-                        + {t(lang, 'photo')}
-                      </span>
-                    </button>
-                  )}
-
-                  <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
-                    <button
-                      type="button"
-                      onClick={() => setCategoryFilter('all')}
-                      className={`press shrink-0 px-3 py-1 rounded-full text-[12.5px] font-semibold border cursor-pointer ${
-                        categoryFilter === 'all'
-                          ? 'bg-[#FEF3C7] text-[#92400E] border-[#F59E0B]/40'
-                          : 'bg-white text-[#5F5C55] border-[#15171A]/10'
-                      }`}
-                    >
-                      {t(lang, 'all')}
-                    </button>
-                    {CATEGORIES.map((cat) => (
-                      <button
-                        key={cat.id}
-                        type="button"
-                        onClick={() => setCategoryFilter(categoryFilter === cat.id ? 'all' : cat.id)}
-                        className={`press shrink-0 px-3 py-1 rounded-full text-[12.5px] font-medium border cursor-pointer ${
-                          categoryFilter === cat.id
-                            ? 'bg-[#FEF3C7] text-[#92400E] border-[#F59E0B]/40 font-semibold'
-                            : 'bg-white text-[#5F5C55] border-[#15171A]/10 hover:text-[#15171A]'
-                        }`}
-                      >
-                        {getCategoryLabel(cat.id, lang)}
-                      </button>
-                    ))}
-                  </div>
 
                   <ReportList
                     reports={filteredReports}
@@ -715,6 +774,23 @@ export default function App() {
                   />
 
                   <p className="text-[12px] text-center text-[#5F5C55] pt-2 pb-1">{t(lang, 'footerNotice')}</p>
+                </div>
+
+                {/* Sticky Desktop Report CTA inside Docked Left Rail */}
+                <div className="hidden md:block shrink-0 px-4 py-3 bg-white border-t border-[#15171A]/10">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setWizardInitialCategory(categoryFilter !== 'all' ? categoryFilter : null);
+                      setPickedCoords({ lat: activeLgu.center_lat, lng: activeLgu.center_lng });
+                      setWizardOpen(true);
+                      pushUrl('/report');
+                    }}
+                    className="press w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#C81E28] hover:bg-[#A91620] text-white text-[14px] font-semibold shadow-[0_6px_18px_rgba(200,30,40,0.28)] cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4 stroke-[2.5]" />
+                    <span>{t(lang, 'reportIssue')}</span>
+                  </button>
                 </div>
               </div>
             )}

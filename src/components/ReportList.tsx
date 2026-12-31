@@ -1,9 +1,8 @@
 import React from 'react';
 import { ThumbsUp } from 'lucide-react';
 import type { CivicReport, Lang } from '../lib/types';
-import { CATEGORY_MAP, getCategoryLabel } from '../lib/categories';
+import { getCategoryLabel } from '../lib/categories';
 import { CITIZEN_STATUS_LABELS, formatRelativeTime, STATUS_LABELS, t } from '../lib/i18n';
-import { CategoryIcon } from './Icon';
 
 interface ReportListProps {
   reports: CivicReport[];
@@ -26,7 +25,6 @@ export const ReportList: React.FC<ReportListProps> = ({ reports, lang, selectedI
   return (
     <div className="bg-white rounded-2xl border border-[#15171A]/10 divide-y divide-[#15171A]/8 overflow-hidden shadow-[0_2px_10px_rgba(17,20,24,0.03)]">
       {reports.map((report) => {
-        const cat = CATEGORY_MAP[report.category_id];
         const status = STATUS_LABELS[report.official_status];
         const citizen = CITIZEN_STATUS_LABELS[report.citizen_status];
         const isSelected = report.id === selectedId;
@@ -42,13 +40,6 @@ export const ReportList: React.FC<ReportListProps> = ({ reports, lang, selectedI
               isSelected ? 'bg-[#FEF3C7]/45' : 'hover:bg-[#F6F5F1]'
             }`}
           >
-            <div
-              className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5 border border-black/5"
-              style={{ backgroundColor: cat.bg, color: cat.color }}
-            >
-              <CategoryIcon id={report.category_id} className="w-[18px] h-[18px]" />
-            </div>
-
             <div className="min-w-0 flex-1">
               <div className="flex items-start justify-between gap-2">
                 <h3 className="text-[15.5px] leading-[1.32] font-semibold text-[#15171A] line-clamp-2 group-hover:text-[#C81E28] transition-colors">

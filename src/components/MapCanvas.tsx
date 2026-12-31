@@ -109,7 +109,7 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
       zoom: 16,
       padding:
         isDesktop && (forceNonWelcomePadding || !showWelcome)
-          ? { left: 460, top: 80, right: 40, bottom: 40 }
+          ? { left: 552, top: 80, right: 40, bottom: 40 }
           : { left: 24, top: 72, right: 24, bottom: 80 },
       duration: 900,
       essential: true,
@@ -170,7 +170,7 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
     if (showWelcome) {
       map.fitBounds(PH_BOUNDS, {
         padding: isDesktop
-          ? { left: 420, top: 36, right: 48, bottom: 36 }
+          ? { left: 580, top: 36, right: 60, bottom: 36 }
           : { left: 20, top: 28, right: 20, bottom: 290 },
         duration: 0,
       });
@@ -204,7 +204,7 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
     if (showWelcome) {
       map.fitBounds(PH_BOUNDS, {
         padding: isDesktop
-          ? { left: 420, top: 36, right: 48, bottom: 36 }
+          ? { left: 580, top: 36, right: 60, bottom: 36 }
           : { left: 20, top: 28, right: 20, bottom: 290 },
         duration: 900,
       });
@@ -217,7 +217,7 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
     map.flyTo({
       center: [lgu.center_lng, lgu.center_lat],
       zoom: lgu.zoom,
-      padding: isDesktop ? { left: 460, top: 80, right: 40, bottom: 40 } : { left: 16, top: 64, right: 16, bottom: 260 },
+      padding: isDesktop ? { left: 552, top: 80, right: 40, bottom: 40 } : { left: 16, top: 64, right: 16, bottom: 260 },
       duration: 900,
       essential: true,
     });
@@ -233,7 +233,7 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
     map.flyTo({
       center: [target.lng, target.lat],
       zoom: Math.max(map.getZoom(), 14.5),
-      padding: isDesktop ? { left: 460, top: 80, right: 40, bottom: 40 } : { left: 16, top: 64, right: 16, bottom: 320 },
+      padding: isDesktop ? { left: 552, top: 80, right: 40, bottom: 40 } : { left: 16, top: 64, right: 16, bottom: 320 },
       duration: 700,
     });
   }, [selectedReportId, reports]);
@@ -334,7 +334,7 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
   return (
     <>
       <div ref={containerRef} className="fixed inset-0 w-full h-full z-0" aria-label="Interactive LGU issue map" />
-      <div className="fixed top-[146px] right-3 md:right-7 z-20 flex flex-col items-end gap-2">
+      <div className="fixed top-[146px] md:top-auto md:bottom-[24px] right-3 md:right-7 z-20 flex flex-col items-end gap-2">
         <button
           type="button"
           onClick={handleLocateMe}
