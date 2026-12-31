@@ -1,12 +1,15 @@
 import type { Env } from '../types';
 import { sendEmail } from './email';
+import { newReportAlerts } from './newReports';
 import type { AlertContext, PendingAlert } from './shared';
 
 // Keeps one run well under the 50 outside calls Cloudflare's free plan allows
 const MAX_EMAILS_PER_RUN = 20;
 const VALID_EMAIL = /^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/;
 
-const CHECKS: Array<(ctx: AlertContext) => Promise<PendingAlert[]>> = [];
+const CHECKS: Array<(ctx: AlertContext) => Promise<PendingAlert[]>> = [
+  newReportAlerts,
+];
 
 async function loadContext(env: Env, now: Date): Promise<AlertContext> {
   const { results } = await env.DB.prepare(
