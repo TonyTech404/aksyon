@@ -8,6 +8,9 @@ export interface Env {
   TURNSTILE_SECRET_KEY?: string;
   CLERK_SECRET_KEY?: string;
   SUPER_ADMIN_EMAILS?: string;
+  SITE_URL?: string;
+  RESEND_API_KEY?: string;
+  ALERT_FROM_EMAIL?: string;
 }
 
 export type OfficialStatus =

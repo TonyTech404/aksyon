@@ -2,3 +2,8 @@ CLERK_SECRET_KEY=sk_test_your_clerk_secret_key_here
 SUPER_ADMIN_EMAILS=admin@yourlgu.gov.ph
 TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
 TURNSTILE_ENABLED=false
+
+# Email alerts. Leave these out to keep alerts off.
+# Live: wrangler secret put RESEND_API_KEY, then the same for ALERT_FROM_EMAIL
+RESEND_API_KEY=re_your_resend_api_key_here
+ALERT_FROM_EMAIL=AksyonPH <alerts@yourdomain.org>
